@@ -187,6 +187,52 @@ test('stopPolling (התוסף הוסתר): הטיימר מבוטל, והקריא
   assert.deepEqual(actions, ['start'], 'לא נשלח stop');
 });
 
+// דיווח 0.8.1: "עצירה" לא עוצרת. בדפדפן `clearTimeout` שנקראת כמתודה של אובייקט
+// אחר זורקת "Illegal invocation" (ב-Node לא), וה-stop לא נשלח בכלל.
+test('stop נשלח גם כש-clearTimeout הוא של הדפדפן (לא נקראת כמתודה של הבקר)', async () => {
+  const realClear = globalThis.clearTimeout;
+  globalThis.clearTimeout = function (handle) {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return realClear(handle);
+  };
+  try {
+    const actions = [];
+    const answers = [RUNNING, { ...RUNNING, state: 'stopped' }];
+    const flow = new BiographyFlow({
+      service: { biographyHarvest: async (action) => (actions.push(action), answers.shift()) },
+      log: SILENT,
+      changed: () => {},
+      schedule: () => 1,
+    });
+    await flow.startHarvest();
+    await flow.stopHarvest();
+    assert.deepEqual(actions, ['start', 'stop']);
+    assert.equal(flow.state.harvest.state, 'stopped');
+    assert.equal(flow.state.harvestBusy, false);
+  } finally {
+    globalThis.clearTimeout = realClear;
+  }
+});
+
+test('אחרי "עצירה" והמאמר הנוכחי עוד נקרא: "עוצר", עד שהשירות מדווח שנעצר', async () => {
+  const { flow, timers } = harvestSetup([RUNNING, RUNNING, { ...RUNNING, state: 'stopped' }]);
+  await flow.startHarvest();
+  assert.equal(flow.state.harvestStopping, false);
+  await flow.stopHarvest();
+  assert.equal(flow.state.harvestStopping, true);
+  await timers[timers.length - 1].fn();
+  assert.equal(flow.state.harvest.state, 'stopped');
+  assert.equal(flow.state.harvestStopping, false);
+});
+
+test('כשל ב"עצירה" אינו משאיר "עוצר": אפשר ללחוץ שוב', async () => {
+  const { flow } = harvestSetup([RUNNING, new Error('השירות לא ענה')]);
+  await flow.startHarvest();
+  await flow.stopHarvest();
+  assert.equal(flow.state.harvestStopping, false);
+  assert.equal(flow.state.harvestBusy, false);
+});
+
 test('כשל בהפעלה: נשמר להצגה, המצב הקודם נשאר, ואין מעקב', async () => {
   const failure = Object.assign(new Error('בר אילן לא פועלת'), { code: 'notRunning' });
   const { flow, timers } = harvestSetup([failure]);

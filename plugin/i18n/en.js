@@ -185,14 +185,14 @@
     'הוספה': 'Add',
     'כמו באוצריא': 'Same as Otzaria',
     'שילוב באוצריא': 'Otzaria integration',
-    'דרכים להגיע לבר אילן מתוך אוצריא עצמה, גם כשהלשונית "בר אילן" סגורה.':
-      'Ways to reach Bar-Ilan from Otzaria itself, even when the "Bar-Ilan" tab is closed.',
-    'לבטל את ההעברה של {count} הערות מאוצריא? הערות ששונו באוצריא יישארו.':
-      'Undo the transfer of {count} notes from Otzaria? Notes you edited in Otzaria stay.',
-    'כן, לבטל את ההעברה': 'Yes, undo the transfer',
+    'כל מה שהתוסף מוסיף לאוצריא עצמה, ואיך מכבים כל אחד.':
+      'Everything the plugin adds to Otzaria itself, and how to turn each one off.',
+    'למחוק מאוצריא את {count} ההערות שהועתקו? בבר אילן לא נמחק דבר, והערות ששיניתם באוצריא יישארו.':
+      'Delete the {count} copied notes from Otzaria? Nothing is deleted in Bar-Ilan, and notes you edited in Otzaria stay.',
+    'כן, למחוק מאוצריא': 'Yes, delete from Otzaria',
     'חזרה': 'Back',
-    '{count} הערות לא נבדקו או לא נמחקו, ונשארו ברשימת ההעברות. אפשר לנסות שוב.':
-      '{count} notes could not be checked or deleted and stay in the transfer record. You can try again.',
+    '{count} הערות לא נבדקו או לא נמחקו, ונשארו ברשימת ההעתקות. אפשר לנסות שוב.':
+      '{count} notes were not checked or not deleted, and remain in the list of copies. You can try again.',
     'רענון': 'Refresh',
     'בדיקה מחדש': 'Check again',
     'בדיקת ההערות נכשלה': 'Checking the notes failed',
@@ -209,8 +209,8 @@
     'שירות בר אילן שבמחשב ישן ואינו מכיר ביוגרפיות, ולכן הכפתור לא יופיע. כדאי להוריד את הגרסה החדשה.':
       'The Bar-Ilan service on this computer is old and does not support biographies, so the button will not appear. Download the new version.',
     'הערות אישיות מבר אילן': 'Personal notes from Bar-Ilan',
-    'מוסיף את הלשונית "הערות": רשימת ההערות שכתבתם בבר אילן, ואפשרות להעביר אותן לאוצריא, עם סימון "יובא מבר אילן". שום דבר לא נכתב באוצריא בלי שתאשרו. כשהמתג כבוי, הלשונית נעלמת והתוסף אינו קורא את ההערות.':
-      'Adds the "Notes" tab: the notes you wrote in Bar-Ilan, with the option to move them to Otzaria marked "Imported from Bar-Ilan". Nothing is written to Otzaria without your approval. When the switch is off the tab disappears and the plugin does not read the notes.',
+    'מוסיף את הלשונית "הערות": רשימת ההערות שכתבתם בבר אילן, ואפשרות להעתיק אותן לאוצריא, עם סימון "יובא מבר אילן". שום דבר לא נכתב באוצריא בלי שתאשרו. כשהמתג כבוי, הלשונית נעלמת והתוסף אינו קורא את ההערות.':
+      'Adds the "Notes" tab: the list of notes you wrote in Bar-Ilan, and the option to copy them to Otzaria, marked "יובא מבר אילן". Nothing is written to Otzaria without your approval. When off, the tab disappears and the plugin does not read the notes.',
     'תצוגה ושפה': 'Display and language',
     'שפת התוסף': 'Plugin language',
     'גופן': 'Font',
@@ -704,10 +704,12 @@
       'The Bar-Ilan service on this computer is outdated, so "Search in Bar-Ilan" from the right-click menu and opening books from the library search are unavailable. Please download the new version.',
 
     // ---- 0.5.2: שירות ישן מהתוסף, המתנה לבר אילן בקריאת הרשימה
-    'שירות בר אילן שבמחשב (גרסה {service}) ישן מהתוסף (גרסה {plugin}). התוסף מתעדכן מהחנות של אוצריא, והשירות רק מהמתקין: כדאי להוריד ולהתקין אותו.':
-      'The Bar-Ilan service on this computer (version {service}) is older than the plugin (version {plugin}). The plugin updates from the Otzaria store, but the service only updates through the installer: please download and run it.',
-    'שירות בר אילן שבמחשב ישן (גרסה {service}), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה ({plugin}). התקינו את המתקין החדש.':
-      'The Bar-Ilan service on this computer is outdated (version {service}), and the fix for this problem is most likely in the new version ({plugin}). Download and run the new installer.',
+    'שירות בר אילן שבמחשב (גרסה {service}) ישן מהתוסף (גרסה {plugin}). כדאי לעדכן אותו: מדף התוסף בחנות של אוצריא, או בהתקנה המלאה מגיטהב.':
+      'The Bar-Ilan service on this computer (version {service}) is older than the plugin (version {plugin}). Update it from the plugin page in the Otzaria store, or with the full installer from GitHub.',
+    'לדף בחנות': 'Store page',
+    'הורדה מגיטהב': 'Download from GitHub',
+    'שירות בר אילן שבמחשב ישן (גרסה {service}), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה ({plugin}). התקינו אותה מדף התוסף בחנות של אוצריא, או מגיטהב.':
+      'The Bar-Ilan service on this computer is old (version {service}), and the fix for this problem is probably in the new version ({plugin}). Install it from the plugin page in the Otzaria store, or from GitHub.',
     'בר אילן לא מגיב כרגע. הקריאה ממתינה לו וממשיכה מעצמה; אין צורך לבטל.':
       'Bar-Ilan is not responding right now. The read is waiting for it and will continue on its own; there is no need to cancel.',
     'בר אילן נתקל בתקלה, והשירות טיפל בה. הקריאה ממשיכה.': 'Bar-Ilan ran into a problem, and the service handled it. The read continues.',
@@ -891,8 +893,8 @@
       'Otzaria found results and they opened in a search tab of its own, so the search was not passed to Bar-Ilan. To search Bar-Ilan too, press "Search in Bar-Ilan".',
     // ---- 0.8.0: הערות אישיות מבר אילן
     'הערות': 'Notes',
-    'ההערות האישיות שכתבת בבר אילן. אפשר לעיין בהן כאן ולהעביר אותן לאוצריא.':
-      'The personal notes you wrote in Bar-Ilan. You can browse them here and move them to Otzaria.',
+    'ההערות האישיות שכתבת בבר אילן. אפשר לעיין בהן כאן ולהעתיק אותן לאוצריא.':
+      'The personal notes you wrote in Bar-Ilan. Browse them here and copy them to Otzaria.',
     'שירות בר אילן שבמחשב ישן ואינו מכיר את ההערות. כדאי להוריד את הגרסה החדשה.':
       'The Bar-Ilan service on this computer is old and does not know about notes. You should download the new version.',
     'לא נמצאו הערות אישיות בבר אילן.': 'No personal notes were found in Bar-Ilan.',
@@ -911,41 +913,47 @@
     'חיפוש בהערות': 'Search the notes',
     'הערה בלי מראה מקום': 'Note without a source reference',
     'איתור בבר אילן': 'Locate in Bar-Ilan',
-    'העברה לאוצריא': 'Move to Otzaria',
-    'אפשר להעביר את ההערות לאוצריא. כל הערה נכתבת בספר ובמקום שמתאימים לה, ובבר אילן היא נשארת כמו שהייתה.':
-      'You can move the notes to Otzaria. Each note is written in the matching book and place, and in Bar-Ilan it stays as it was.',
-    'כדי להעביר הערות צריך לאשר לתוסף, בהגדרות אוצריא ← כלים ← "בר אילן" ← "ניהול הרשאות", את ההרשאות "צפייה בהערות", "עריכת הערות" ו"רשימת ספרים".':
-      'To move notes, allow the plugin the permissions "צפייה בהערות", "עריכת הערות" and "רשימת ספרים" in Otzaria Settings → Tools → "בר אילן" → "ניהול הרשאות".',
+    'העתקה לאוצריא': 'Copy to Otzaria',
+    'אפשר להעתיק את ההערות לאוצריא. כל הערה נכתבת בספר ובמקום שמתאימים לה, ובבר אילן היא נשארת כמו שהייתה.':
+      'You can copy the notes to Otzaria. Each note is written in the matching book and place, and in Bar-Ilan it stays as it was.',
+    'כדי להעתיק הערות צריך לאשר לתוסף, בהגדרות אוצריא ← כלים ← "בר אילן" ← "ניהול הרשאות", את ההרשאות "צפייה בהערות", "עריכת הערות" ו"רשימת ספרים".':
+      'To copy notes, allow the plugin the permissions "View notes", "Edit notes" and "Book list" in Otzaria settings → Tools → "Bar-Ilan" → "Manage permissions".',
     'בדיקת ההתאמה': 'Check the match',
-    'ביטול ההעברה הקודמת': 'Undo the previous move',
-    '{count} הערות הועברו בעבר.': '{count} notes were moved before.',
-    'ההעברה בוטלה: נמחקו {removed} הערות. {kept} נשארו כי שונו באוצריא או שהספר לא נמצא.':
-      'The move was undone: {removed} notes were deleted. {kept} stayed because they were edited in Otzaria or the book was not found.',
-    'ההעברה בוטלה: נמחקו {removed} הערות.': 'The move was undone: {removed} notes were deleted.',
+    'ביטול ההעתקה הקודמת': 'Undo the previous copy',
+    '{count} הערות הועתקו בעבר.': '{count} notes were copied before.',
+    'ההעתקה בוטלה: נמחקו מאוצריא {removed} הערות. {kept} נשארו כי שונו באוצריא או שהספר לא נמצא.':
+      'Copy undone: {removed} notes were deleted from Otzaria. {kept} stayed because they were edited in Otzaria or the book was not found.',
+    'ההעתקה בוטלה: נמחקו מאוצריא {removed} הערות.': 'Copy undone: {removed} notes were deleted from Otzaria.',
     'בודק איפה כל הערה שייכת באוצריא…': 'Checking where each note belongs in Otzaria…',
-    'מעביר הערות…': 'Moving notes…',
-    'מבטל את ההעברה…': 'Undoing the move…',
+    'מעתיק הערות…': 'Copying notes…',
+    'מבטל את ההעתקה…': 'Undoing the copy…',
     'עצירה': 'Stop',
     'עוצר…': 'Stopping…',
     '{done} מתוך {total}': '{done} of {total}',
     'נקראו {count} הערות': 'Read {count} notes',
-    'נבדקו {total} הערות. {matched} אפשר להעביר לאוצריא.':
-      'Checked {total} notes. {matched} can be moved to Otzaria.',
+    'נבדקו {total} הערות. {matched} אפשר להעתיק לאוצריא.':
+      'Checked {total} notes. {matched} can be copied to Otzaria.',
+    'הסתרת ספרי היעד': 'Hide the destination books',
+    'לאילו ספרים יועתקו? ({count})': 'Which books will they go to? ({count})',
+    'ספר שזוהה לא נכון? מכבים אותו, ולא יועתקו אליו הערות.':
+      'A book was matched wrong? Turn it off and no notes will be copied into it.',
+    '{count} הערות. בבר אילן: {place}': '{count} notes. In Bar-Ilan: {place}',
     '{count} מהן יוצמדו לכותרת של הפרק או הדף, כי את השורה המדויקת אוצריא לא זיהתה.':
       '{count} of them will be attached to the chapter or page heading, because Otzaria did not recognize the exact line.',
-    '{count} הערות כבר הועברו בעבר, ולא יועברו שוב.': '{count} notes were already moved before, and will not be moved again.',
-    '{count} הערות יישארו רק בבר אילן. למה?': '{count} notes will stay only in Bar-Ilan. Why?',
-    'הערה נשארת בבר אילן כשאי אפשר לדעת בוודאות לאיזה ספר ומקום באוצריא היא שייכת. טוב יותר להשאיר אותה מאשר לכתוב אותה במקום שגוי.':
-      'A note stays in Bar-Ilan when it cannot be known for certain which book and place in Otzaria it belongs to. It is better to leave it than to write it in the wrong place.',
-    'בכל הערה שתועבר השורה הראשונה היא "{marker}". ההערות בבר אילן לא משתנות.':
-      'In every note that is moved, the first line is "{marker}". The notes in Bar-Ilan do not change.',
-    'העברת {count} הערות': 'Move {count} notes',
-    'הועברו {added} הערות. {failed} לא הועברו, אפשר לנסות שוב.':
-      '{added} notes were moved. {failed} were not moved; you can try again.',
-    'הועברו {added} הערות לאוצריא.': '{added} notes were moved to Otzaria.',
-    'ההערות מופיעות בספרים באוצריא, וכל אחת מתחילה ב"{marker}".':
-      'The notes appear in the books in Otzaria, and each one starts with "{marker}".',
-    'ביטול ההעברה': 'Undo the move',
+    '{count} הערות כבר הועתקו בעבר, ולא יועתקו שוב.':
+      '{count} notes were already copied before and will not be copied again.',
+    '{count} הערות לא יועתקו לאוצריא. למה?': '{count} notes will not be copied to Otzaria. Why?',
+    'הערה אינה מועתקת כשאי אפשר לדעת בוודאות לאיזה ספר ומקום באוצריא היא שייכת: טוב יותר לדלג עליה מאשר לכתוב אותה במקום שגוי. בבר אילן היא נשארת כרגיל.':
+      'A note is not copied when it is impossible to tell for certain which book and place in Otzaria it belongs to: skipping it is better than writing it in the wrong place. It stays in Bar-Ilan as usual.',
+    'זו העתקה: שום הערה לא נמחקת ולא משתנה בבר אילן. כל הערה מועתקת מתחילה בשורה "{marker}" עם התאריך שבו נכתבה בבר אילן.':
+      'This is a copy: no note is deleted or changed in Bar-Ilan. Each copied note starts with the line "{marker}" and the date it was written in Bar-Ilan.',
+    'העתקת {count} הערות': 'Copy {count} notes',
+    'הועתקו {added} הערות. {failed} לא הועתקו, אפשר לנסות שוב.':
+      'Copied {added} notes. {failed} were not copied; you can try again.',
+    'הועתקו {added} הערות לאוצריא.': 'Copied {added} notes to Otzaria.',
+    'ההערות מופיעות בספרים באוצריא, וכל אחת מתחילה ב"{marker}". בבר אילן הן נשארות כמו שהיו.':
+      'The notes appear in the books in Otzaria, each starting with "{marker}". In Bar-Ilan they stay as they were.',
+    'ביטול ההעתקה': 'Undo copy',
     'ההערות נכתבו, אך לא נשמר רישום שלהן, ולכן לא ניתן יהיה לבטל את הייבוא.':
       'The notes were written, but no record of them was saved, so the import cannot be undone.',
     'לתוסף אין הרשאה לקרוא או לכתוב הערות באוצריא. אפשר לאשר אותה בהגדרות התוסף באוצריא.':
@@ -963,6 +971,7 @@
     'קריאת כל הביוגרפיות מראש': 'Read all biographies in advance',
     'נשמרו {stored} מתוך {total}': '{stored} of {total} saved',
     'קורא ברקע, לאט ובלי להפריע.': 'Reading in the background, slowly and without getting in the way.',
+    'עוצר אחרי המאמר הנוכחי.': 'Stopping after the current article.',
     'עכשיו: {title}': 'Now: {title}',
     'כל הביוגרפיות שמורות במחשב.': 'All biographies are saved on this computer.',
     'נעצר. אפשר להמשיך מאותו מקום.': 'Stopped. You can continue from where it stopped.',
@@ -973,7 +982,27 @@
     'הבקשה נכשלה.': 'The request failed.',
     'המשך': 'Continue',
     'כפתורים בשדות החיפוש': 'Buttons in the search fields',
-    'הכפתורים "בבר אילן" ו"מקור הספרים" בשדות החיפוש של אוצריא מוצגים תמיד, כי אוצריא לא מאפשרת לתוסף להסתיר אותם לפי הגדרה. כדי להסיר אותם: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← כבו את "כפתורים בשדות החיפוש".':
-      'The "In Bar-Ilan" and "Book source" buttons in Otzaria\x27s search fields are always shown, because Otzaria does not let a plugin hide them by a setting. To remove them: Otzaria settings → Tools → Bar-Ilan → Manage permissions → turn off "Buttons in the search fields".',
+    'קיצורי מקלדת':
+      'Keyboard shortcuts',
+    'התוסף מוסיף: {list}. כל אחד אפשר לשנות או לבטל בהגדרות אוצריא ← קיצורי מקשים ← "קיצורי תוספים".':
+      'The plugin adds: {list}. Each one can be changed or removed in Otzaria settings → Keyboard shortcuts → "Plugin shortcuts".',
+    'קיצורי המקלדת של התוסף כבויים. כדי להפעיל: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← הדליקו "קיצורי מקלדת".':
+      'The plugin keyboard shortcuts are off. To turn them on: Otzaria settings → Tools → Bar-Ilan → Manage permissions → turn on "Keyboard shortcuts".',
+    'הלשונית "בר אילן" באוצריא':
+      'The "Bar-Ilan" tab in Otzaria',
+    'אפשר להסתיר את התוסף מהממשק, או להסיר אותו מסרגל הניווט: הגדרות אוצריא ← כלים.':
+      'You can hide the plugin from the menu, or unpin it from the navigation bar: Otzaria settings → Tools.',
+    'חיפוש הטקסט המסומן בבר אילן':
+      'Search the selected text in Bar-Ilan',
+    'פתיחת לשונית בר אילן':
+      'Open the Bar-Ilan tab',
+    'בר אילן: ספרים':
+      'Bar-Ilan: Books',
+    'בר אילן: חיפוש בטקסט':
+      'Bar-Ilan: Text search',
+    'בר אילן: איתור מקום':
+      'Bar-Ilan: Find a place',
+    '"מקור הספרים" באיתור הספרים נעלם כשמכבים את "ספרי בר אילן בחיפוש הספרייה". את "בבר אילן" (בחיפוש בטקסט ובאיתור מקור), ואת שניהם יחד: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← כבו את "כפתורים בשדות החיפוש".':
+      '"Book source" in the book finder disappears when you turn off "Bar-Ilan books in library search". To remove "In Bar-Ilan" (in full-text search and source finder), or both: Otzaria settings → Tools → Bar-Ilan → Manage permissions → turn off "Buttons in the search fields".',
   };
 })(typeof self !== 'undefined' ? self : globalThis);

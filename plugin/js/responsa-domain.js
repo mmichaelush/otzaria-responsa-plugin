@@ -304,7 +304,8 @@
   }
 
   /**
-   * השירות ישן מהתוסף: התוסף מתעדכן מהחנות של אוצריא, והשירות רק מהמתקין.
+   * השירות ישן מהתוסף: התוסף התעדכן, והשירות (שמעדכנים מהחנות של אוצריא או
+   * מהמתקין בגיטהב) עדיין לא.
    * שירות חדש מהתוסף תקין (המתקין החדש עובד גם עם תוסף ישן).
    */
   function serviceBehind(health, pluginVersion) {
@@ -636,7 +637,7 @@
    * הערה על שירות ישן: `apiVersion` שלו זהה, ולכן הלשונית עובדת. שירות לפני
    * 0.5.0 (בלי `notify`) אינו מבין את הבקשות שאוצריא שולחת בלחיצה הימנית
    * ובחיפוש הספרייה, ולכן הם מוסתרים (`Engine.syncPort`). שירות אחר שישן
-   * מהתוסף חסר תיקונים: התוסף מתעדכן מהחנות, והשירות רק מהמתקין. `null`
+   * מהתוסף חסר תיקונים, ומעדכנים אותו מהחנות או מהמתקין שבגיטהב. `null`
    * כשהכול תקין.
    */
   function serviceNotice(health, pluginVersion) {
@@ -650,7 +651,7 @@
     if (!serviceBehind(health, pluginVersion)) return null;
     return {
       kind: 'serviceBehind',
-      text: t('שירות בר אילן שבמחשב (גרסה {service}) ישן מהתוסף (גרסה {plugin}). התוסף מתעדכן מהחנות של אוצריא, והשירות רק מהמתקין: כדאי להוריד ולהתקין אותו.', {
+      text: t('שירות בר אילן שבמחשב (גרסה {service}) ישן מהתוסף (גרסה {plugin}). כדאי לעדכן אותו: מדף התוסף בחנות של אוצריא, או בהתקנה המלאה מגיטהב.', {
         service: health.serverVersion,
         plugin: pluginVersion,
       }),
@@ -663,7 +664,7 @@
    */
   function serviceUpdateHint(health, pluginVersion) {
     if (!serviceBehind(health, pluginVersion)) return null;
-    return t('שירות בר אילן שבמחשב ישן (גרסה {service}), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה ({plugin}). התקינו את המתקין החדש.', {
+    return t('שירות בר אילן שבמחשב ישן (גרסה {service}), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה ({plugin}). התקינו אותה מדף התוסף בחנות של אוצריא, או מגיטהב.', {
       service: health.serverVersion,
       plugin: pluginVersion,
     });

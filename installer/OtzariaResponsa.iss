@@ -1,6 +1,10 @@
 ﻿; מתקין אחד לשירות בר אילן ולתוסף. נבנה ב-installer/build.ps1, שמכין את
 ; installer/staging (השירות כתוכנת GUI, sqlite3.dll וקובץ התוסף).
 ;
+; עם /DLite=1 נבנה מתקין "שירות בלבד": בלי קובץ התוסף ובלי להציע אותו, למי
+; שמתקין את התוסף מחנות אוצריא (זה המתקין שמעלים לחנות). אותו AppId, ולכן
+; אחד משדרג את השני.
+;
 ; התקנה למשתמש בלבד, בלי הרשאות מנהל. השירות **אינו** שירות Windows: שירות
 ; רץ ב-Session 0 ולא רואה את חלונות בר אילן, ולכן הוא מופעל בכניסה למשתמש.
 
@@ -48,7 +52,11 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=output
+#ifdef Lite
+OutputBaseFilename=OtzariaResponsa-Service-{#AppVersion}
+#else
 OutputBaseFilename=OtzariaResponsa-Setup-{#AppVersion}
+#endif
 SetupIconFile=icon.ico
 ; השירות נבנה בלי אייקון; ב"אפליקציות מותקנות" מוצג אייקון התוסף.
 UninstallDisplayIcon={app}\icon.ico
@@ -66,8 +74,13 @@ SetupLogging=yes
 Name: "he"; MessagesFile: "compiler:Languages\Hebrew.isl"
 
 [Messages]
+#ifdef Lite
+he.WelcomeLabel2=ההתקנה מחברת את אוצריא לתוכנת פרויקט השו"ת של בר אילן שמותקנת במחשב, כדי לחפש בה ספרים ולפתוח אותם. התוסף מיועד למי שרכש כדין רישיון לבר אילן.%n%nמותקן רק הרכיב הקטן שרץ ברקע ומדבר עם בר אילן. את התוסף עצמו מתקינים מחנות התוספים של אוצריא. לא נדרשות הרשאות מנהל, ותוכן הספרים אינו מועתק ואינו יוצא מהמחשב.
+he.FinishedLabelNoIcons=ההתקנה הסתיימה, והשירות פועל.%n%nאם התוסף "בר אילן" עוד לא מותקן באוצריא, התקינו אותו מחנות התוספים של אוצריא. אם הוא כבר מותקן: הוא יעבוד עם השירות מעצמו.
+#else
 he.WelcomeLabel2=ההתקנה מחברת את אוצריא לתוכנת פרויקט השו"ת של בר אילן שמותקנת במחשב, כדי לחפש בה ספרים ולפתוח אותם. התוסף מיועד למי שרכש כדין רישיון לבר אילן.%n%nמותקן רכיב קטן שרץ ברקע ומדבר עם בר אילן, ובסוף תוצע התקנת התוסף באוצריא. לא נדרשות הרשאות מנהל, ותוכן הספרים אינו מועתק ואינו יוצא מהמחשב.
 he.FinishedLabelNoIcons=ההתקנה הסתיימה.%n%nאחרי שהתוסף יותקן באוצריא, הוא יימצא בכלים ← תוספים ← "בר אילן". בפעם הראשונה הוא יקרא את רשימת הספרים מבר אילן; זה לוקח כחמש דקות, פעם אחת.
+#endif
 he.ConfirmUninstall=להסיר את %1 מהמחשב?
 he.UninstalledAll=ההסרה של %1 הסתיימה.
 
@@ -106,11 +119,19 @@ he.DataLeft=חלק מהקבצים לא נמחקו, כנראה כי תוכנה א
 [Files]
 Source: "staging\bin\{#HelperExe}"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "staging\lib\sqlite3.dll"; DestDir: "{app}\lib"; Flags: ignoreversion
+#ifndef Lite
 Source: "staging\{#PluginFile}"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 ; לבדיקה לפני ההתקנה (OtherUserWarning): איזה משתמש רץ, ואיזה בשולחן העבודה.
 Source: "staging\bin\{#HelperExe}"; DestDir: "{tmp}"; Flags: dontcopy
 
+#ifdef Lite
+[InstallDelete]
+; קובץ תוסף ממתקין מלא קודם: היה נשאר ישן ליד השירות החדש.
+Type: files; Name: "{app}\{#PluginFile}"
+
+#endif
 [Registry]
 ; הפעלה בכל כניסה למשתמש. המרכאות נדרשות בגלל רווחים אפשריים בנתיב.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#RunValue}"; ValueData: """{app}\bin\{#HelperExe}"" --logon"; Flags: uninsdeletevalue
@@ -128,9 +149,11 @@ Name: "{autoprograms}\הפעלת שירות בר אילן לאוצריא"; Filen
 ; התהליך עולה בהרשאות הרגילות של המשתמש, כמו בכניסה ל-Windows.
 Filename: "{app}\bin\{#HelperExe}"; Flags: nowait; Check: not IsAdmin
 Filename: "{win}\explorer.exe"; Parameters: """{app}\bin\{#HelperExe}"""; Flags: nowait; Check: IsAdmin
+#ifndef Lite
 ; הקובץ פותח את חלון ההתקנה של אוצריא. כשהגרסה הזו כבר מותקנת אין בו צורך.
 Filename: "{code:OtzariaExe}"; Parameters: """{app}\{#PluginFile}"""; Description: "{code:PluginRunLabel}"; Flags: postinstall nowait skipifsilent; Check: OtzariaFound and PluginNeeded and not IsAdmin
 Filename: "{win}\explorer.exe"; Parameters: """{app}\{#PluginFile}"""; Description: "{code:PluginRunLabel}"; Flags: postinstall nowait skipifsilent; Check: OtzariaFound and PluginNeeded and IsAdmin
+#endif
 
 [UninstallRun]
 ; רק של המשתמש הזה: מתקין שרץ כמנהל היה סוגר גם שירות של משתמש אחר.
@@ -323,6 +346,7 @@ begin
     Result := CustomMessage('InstallPlugin');
 end;
 
+#ifndef Lite
 { בלי אוצריא נשאר הטקסט הכללי, וההודעה ב-ssDone מסבירה. תיבות הסימון כבר
   ממוקמות מתחת לטקסט, ולכן מזיזים אותן בהפרש הגובה. }
 procedure CurPageChanged(CurPageID: Integer);
@@ -345,6 +369,7 @@ begin
   WizardForm.AdjustLabelHeight(WizardForm.FinishedLabel);
   WizardForm.RunList.Top := WizardForm.RunList.Top + WizardForm.FinishedLabel.Height - OldHeight;
 end;
+#endif
 
 { מתקין שהורץ כמנהל מחשבון רגיל רץ כחשבון המנהל, ומתקין את השירות אצלו.
   השירות עצמו משווה את המשתמש שלו לבעלים של שולחן העבודה (--check-install-user,
@@ -378,6 +403,7 @@ begin
   Result := '';
 end;
 
+#ifndef Lite
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssDone) and not WizardSilent() and not FindOtzaria() then
@@ -387,6 +413,7 @@ begin
       mbInformation, MB_OK);
   end;
 end;
+#endif
 
 { ---------------------------------------------------------------- הסרה
   1 (עדכון): השירות בלבד. 2 (רגילה): גם תיקיית הנתונים. 3 (מלאה): גם התוסף

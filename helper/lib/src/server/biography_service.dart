@@ -134,6 +134,16 @@ class BiographyService {
   int _failedInRow = 0;
   static const int _maxFailedInRow = 5;
 
+  /// רק הפנייה הראשונה של ריצה רשאית להפעיל את בר אילן. מי שסוגר אותה באמצע
+  /// רוצה שתיסגר, ולא שתיפתח מחדש עם כל מאמר.
+  bool _mayLaunch = false;
+  bool _reachedResponsa = false;
+
+  void _responsaWasReached() {
+    _mayLaunch = false;
+    _reachedResponsa = true;
+  }
+
   /// מזהי המאמרים השמורים, מהתיקייה פעם אחת ואחר כך מהזיכרון.
   Set<String>? _storedKeys;
   Set<String> get _stored => _storedKeys ??= store.storedKeys();
@@ -154,7 +164,9 @@ class BiographyService {
           _failed = 0;
           _failedInRow = 0;
           _message = null;
-          unawaited(_harvestAll(autoStart));
+          _mayLaunch = autoStart;
+          _reachedResponsa = false;
+          unawaited(_harvestAll());
         }
       case 'stop':
         if (_state == BiographyHarvestState.running) _stopRequested = true;
@@ -186,9 +198,9 @@ class BiographyService {
     };
   }
 
-  Future<void> _harvestAll(bool autoStart) async {
+  Future<void> _harvestAll() async {
     try {
-      final index = await _ensureIndex(autoStart);
+      final index = await _ensureIndex();
       for (final entry in index.entries) {
         if (_stopRequested) {
           _state = BiographyHarvestState.stopped;
@@ -196,7 +208,7 @@ class BiographyService {
         }
         if (entry.isSeparator || _hasText(entry)) continue;
         _current = entry.title;
-        if (!await _harvestOne(entry, autoStart)) return;
+        if (!await _harvestOne(entry)) return;
         await Future<void>.delayed(pace);
       }
       _state = BiographyHarvestState.done;
@@ -215,7 +227,7 @@ class BiographyService {
   }
 
   /// קורא מאמר אחד. `false` — צריך לעצור את הריצה כולה (כשל כללי או עצירה).
-  Future<bool> _harvestOne(BiographyEntry entry, bool autoStart) async {
+  Future<bool> _harvestOne(BiographyEntry entry) async {
     while (true) {
       if (_stopRequested) {
         _state = BiographyHarvestState.stopped;
@@ -224,11 +236,14 @@ class BiographyService {
       try {
         await exclusive(() async {
           final where = await installPath();
-          await _fetch(entry, where: where, autoStart: autoStart);
+          await _fetch(entry, where: where, autoStart: _mayLaunch);
         });
+        _responsaWasReached();
         _failedInRow = 0;
         return true;
       } on ApiError catch (error) {
+        final closedMidway = _reachedResponsa && error.code == 'notRunning';
+        if (error.code != 'busy') _responsaWasReached();
         switch (error.code) {
           case 'busy':
             // המשתמש פתח ספר או חיפש: הוא קודם. ממתינים ומנסים שוב.
@@ -243,16 +258,21 @@ class BiographyService {
             );
             if (_failedInRow >= _maxFailedInRow) {
               _failHarvest(
-                'בר אילן לא פתחה את חלון הביוגרפיה בחמישה מאמרים ברצף, ולכן '
-                'הקריאה נעצרה. כדאי לבדוק שבר אילן אינה עסוקה או תקועה, '
-                'ולהתחיל שוב.',
+                'קריאת הביוגרפיה נכשלה בחמישה מאמרים ברצף, ולכן הקריאה '
+                'נעצרה. כדאי לבדוק שבר אילן אינה תקועה, ולהמשיך. הכשל '
+                'האחרון: ${error.message}',
               );
               return false;
             }
             return true;
           default:
             // בר אילן לא פועלת, מוגבהת וכו': אין טעם להמשיך.
-            _failHarvest(error.message);
+            _failHarvest(
+              closedMidway
+                  ? 'בר אילן נסגרה, ולכן הקריאה נעצרה. כשפותחים אותה ולוחצים '
+                        '"המשך", הקריאה ממשיכה מאותו מקום.'
+                  : error.message,
+            );
             return false;
         }
       }
@@ -267,15 +287,16 @@ class BiographyService {
 
   /// רשימת הפריטים של ההתקנה הנוכחית: השמורה אם היא מתאימה, ואחרת נקראת
   /// מבר אילן (רק אז היא תופסת אותה).
-  Future<BiographyIndex> _ensureIndex(bool autoStart) async {
+  Future<BiographyIndex> _ensureIndex() async {
     final currentKey = await installKey();
     final saved = store.readIndex();
     if (saved != null && saved.installKey == currentKey) return saved;
     return exclusive(() async {
       final fresh = BiographyIndex(
         installKey: currentKey,
-        entries: await _readEntries(await installPath(), autoStart),
+        entries: await _readEntries(await installPath(), _mayLaunch),
       );
+      _responsaWasReached();
       store.writeIndex(fresh);
       return fresh;
     });

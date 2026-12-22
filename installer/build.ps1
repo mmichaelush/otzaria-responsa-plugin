@@ -98,5 +98,11 @@ if (-not $iscc) { throw 'ISCC.exe לא נמצא. יש להתקין Inno Setup 6.
 & $iscc "/DAppVersion=$version" "/DPluginId=$($manifest.id)" "/DMinAppVersion=$($manifest.minAppVersion)" (Join-Path $installer 'OtzariaResponsa.iss')
 if ($LASTEXITCODE -ne 0) { throw 'ISCC נכשל' }
 
+# "שירות בלבד": אותו שירות בלי קובץ התוסף, להעלאה לחנות אוצריא.
+& $iscc "/DLite=1" "/DAppVersion=$version" "/DPluginId=$($manifest.id)" "/DMinAppVersion=$($manifest.minAppVersion)" (Join-Path $installer 'OtzariaResponsa.iss')
+if ($LASTEXITCODE -ne 0) { throw 'ISCC (שירות בלבד) נכשל' }
+
 $setup = Join-Path $installer "output/OtzariaResponsa-Setup-$version.exe"
+$lite = Join-Path $installer "output/OtzariaResponsa-Service-$version.exe"
 Step "מוכן: $setup"
+Step "מוכן (שירות בלבד): $lite"

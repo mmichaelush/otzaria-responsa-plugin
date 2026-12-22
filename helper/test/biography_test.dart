@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:responsa_helper/src/biography/biography_index.dart';
 import 'package:responsa_helper/src/biography/biography_store.dart';
 import 'package:responsa_helper/src/catalog/responsa_failure.dart';
+import 'package:responsa_helper/src/native/responsa_biography_reader.dart';
 import 'package:responsa_helper/src/native/responsa_menu.dart';
 import 'package:responsa_helper/src/server/api_error.dart';
 import 'package:responsa_helper/src/server/helper_paths.dart';
@@ -193,6 +194,32 @@ void main() {
     test('כותרת בלבד או ריק: אין מה להציג', () {
       expect(BiographyText.parse('ביוגרפיה - שם', expectedTitle: 'שם'), isNull);
       expect(BiographyText.parse('  \n ', expectedTitle: 'x'), isNull);
+    });
+  });
+
+  // דיווח 0.8.1 (CD32, Windows 11): "בר אילן לא העתיקה את הביוגרפיה" מאמר אחר
+  // מאמר. ההעתקה נעשית עכשיו כמה פעמים, בהפסקות שמתארכות.
+  group('העתקת המאמר בניסיונות חוזרים', () {
+    test('מצליחה בניסיון מאוחר, אחרי הפסקות שמתארכות', () {
+      final pauses = <Duration>[];
+      final text = ResponsaBiographyReader.copyWithRetries((pause) {
+        pauses.add(pause);
+        return pauses.length < 3 ? null : 'ביוגרפיה - רש"י\nגוף.';
+      });
+      expect(text, startsWith('ביוגרפיה'));
+      expect(pauses, hasLength(3));
+      expect(pauses[1], greaterThan(pauses[0]));
+      expect(pauses[2], greaterThan(pauses[1]));
+    });
+
+    test('טקסט ריק אינו הצלחה, ואחרי כל הניסיונות אין תוצאה', () {
+      var attempts = 0;
+      final text = ResponsaBiographyReader.copyWithRetries((_) {
+        attempts++;
+        return '  ';
+      });
+      expect(text, isNull);
+      expect(attempts, ResponsaBiographyReader.copyPauses.length);
     });
   });
 
@@ -621,6 +648,61 @@ void main() {
           reason: 'לא ממשיכים אחרי כשל כללי',
         );
       });
+
+      // דיווחי משתמשים (0.8.1): אחרי שסוגרים את בר אילן באמצע, הקריאה ברקע
+      // הפעילה אותה שוב, ולא היה אפשר להיפטר ממנה.
+      test('אחרי שבר אילן נסגרה באמצע, הקריאה אינה מפעילה אותה שוב', () async {
+        entriesWith(['רש"י', 'רמב"ן', 'תוספות']);
+        await harvest('start');
+        expect((await settled())['state'], 'done');
+        expect(backend.biography.autoStart, [
+          true,
+          false,
+          false,
+          false,
+        ], reason: 'רק הפנייה הראשונה לבר אילן רשאית להפעיל אותה');
+      });
+
+      test('גם כשהרשימה כבר שמורה, רק המאמר הראשון רשאי להפעיל', () async {
+        entriesWith(['רש"י', 'רמב"ן']);
+        await harvest('start');
+        await settled();
+        // מאמרים חדשים ברשימה שמורה: ריצה חדשה, והראשון שלה רשאי להפעיל.
+        backend.biography.autoStart.clear();
+        final store = BiographyStore(dir.path);
+        final saved = store.readIndex()!;
+        store.writeIndex(
+          BiographyIndex(
+            installKey: saved.installKey,
+            entries: [
+              ...saved.entries,
+              entry(['ראשונים', 'תוספות']),
+              entry(['ראשונים', 'ריטב"א']),
+            ],
+          ),
+        );
+        backend.biography.texts['תוספות'] = 'ביוגרפיה - תוספות\nגוף.';
+        backend.biography.texts['ריטב"א'] = 'ביוגרפיה - ריטב"א\nגוף.';
+        await harvest('start');
+        expect((await settled())['state'], 'done');
+        expect(backend.biography.autoStart, [true, false]);
+      });
+
+      test(
+        'חמישה כשלי העתקה ברצף: ההסבר הוא הכשל עצמו, לא "חלון לא נפתח"',
+        () async {
+          final titles = [for (var i = 0; i < 6; i++) 'חיבור $i'];
+          entriesWith(titles);
+          for (final title in titles) {
+            backend.biography.texts[title] = '';
+          }
+          await harvest('start');
+          final failed = await settled();
+          expect(failed['state'], 'failed');
+          expect(failed['message'], contains('העתיקה טקסט'));
+          expect(failed['message'], isNot(contains('לא פתחה את חלון')));
+        },
+      );
 
       test(
         'stop עוצר אחרי המאמר הנוכחי, ו-start ממשיך מהמקום שבו עצר',

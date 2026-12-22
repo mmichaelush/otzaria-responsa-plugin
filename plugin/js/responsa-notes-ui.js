@@ -10,6 +10,7 @@
   const I18n = root.ResponsaI18n;
   const { icon } = root.ResponsaIcons;
   const { el, button, onEnter } = root.ResponsaUi;
+  const { switchRow } = root.ResponsaPanels;
   const t = (text, vars) => I18n.t(text, vars);
 
   const { Phase } = Flow;
@@ -79,7 +80,7 @@
       el(
         'summary',
         { class: 'faq-question' },
-        t('{count} הערות יישארו רק בבר אילן. למה?', { count: count(counts.skipped) }),
+        t('{count} הערות לא יועתקו לאוצריא. למה?', { count: count(counts.skipped) }),
       ),
       el(
         'div',
@@ -92,19 +93,69 @@
         el(
           'p',
           { class: 'notes-hint' },
-          t('הערה נשארת בבר אילן כשאי אפשר לדעת בוודאות לאיזה ספר ומקום באוצריא היא שייכת. טוב יותר להשאיר אותה מאשר לכתוב אותה במקום שגוי.'),
+          t('הערה אינה מועתקת כשאי אפשר לדעת בוודאות לאיזה ספר ומקום באוצריא היא שייכת: טוב יותר לדלג עליה מאשר לכתוב אותה במקום שגוי. בבר אילן היא נשארת כרגיל.'),
         ),
       ),
     );
   }
 
+  /** כשיש מעט ספרי יעד הרשימה פתוחה מראש; כשיש הרבה — לפי בקשה. */
+  const OPEN_BOOKS_UP_TO = 8;
+
+  /**
+   * ספרי היעד באוצריא, כל אחד עם מתג: שם דומה (למשל שני "ספר הישר") עלול
+   * להביא הערות לספר לא נכון, ואת הספר הזה אפשר להוריד מההעתקה.
+   */
+  function booksView(importer, actions) {
+    const books = Notes.destinations(importer.items);
+    if (!books.length) return null;
+    const open = importer.booksShown === null ? books.length <= OPEN_BOOKS_UP_TO : importer.booksShown;
+    return el(
+      'div',
+      { class: 'notes-books' },
+      button(
+        'text',
+        open
+          ? t('הסתרת ספרי היעד')
+          : t('לאילו ספרים יועתקו? ({count})', { count: count(books.length) }),
+        () => actions.showNotesBooks(!open),
+        { key: 'notes-books', expanded: open },
+      ),
+      open
+        ? [
+            el(
+              'p',
+              { class: 'notes-hint' },
+              t('ספר שזוהה לא נכון? מכבים אותו, ולא יועתקו אליו הערות.'),
+            ),
+            el(
+              'div',
+              { class: 'settings-card' },
+              books.map((book, index) =>
+                switchRow({
+                  iconName: 'book_24_regular',
+                  title: book.title,
+                  subtitle: t('{count} הערות. בבר אילן: {place}', { count: count(book.count), place: book.sample }),
+                  checked: !importer.excluded.includes(book.key),
+                  // לפי מקום ברשימה: שם ספר עם מרכאות היה שובר את בורר הפוקוס.
+                  key: 'notes-book-' + index,
+                  onToggle: () => actions.toggleNotesBook(book.key),
+                }),
+              ),
+            ),
+          ]
+        : null,
+    );
+  }
+
   function reviewView(importer, actions) {
     const counts = importer.counts;
+    const chosen = Notes.selected(importer.items, importer.excluded).length;
     return [
       el(
         'p',
         { class: 'notes-summary' },
-        t('נבדקו {total} הערות. {matched} אפשר להעביר לאוצריא.', {
+        t('נבדקו {total} הערות. {matched} אפשר להעתיק לאוצריא.', {
           total: count(counts.total),
           matched: count(counts.matched),
         }),
@@ -122,22 +173,23 @@
         ? el(
             'p',
             { class: 'notes-hint' },
-            t('{count} הערות כבר הועברו בעבר, ולא יועברו שוב.', { count: count(counts.imported) }),
+            t('{count} הערות כבר הועתקו בעבר, ולא יועתקו שוב.', { count: count(counts.imported) }),
           )
         : null,
       skippedDetails(counts),
+      booksView(importer, actions),
       el(
         'p',
         { class: 'notes-hint' },
-        t('בכל הערה שתועבר השורה הראשונה היא "{marker}". ההערות בבר אילן לא משתנות.', { marker: Notes.MARKER }),
+        t('זו העתקה: שום הערה לא נמחקת ולא משתנה בבר אילן. כל הערה מועתקת מתחילה בשורה "{marker}" עם התאריך שבו נכתבה בבר אילן.', { marker: Notes.MARKER }),
       ),
       el(
         'div',
         { class: 'notes-actions' },
-        button('filled', t('העברת {count} הערות', { count: count(counts.matched) }), actions.runNotesImport, {
+        button('filled', t('העתקת {count} הערות', { count: count(chosen) }), actions.runNotesImport, {
           icon: 'arrow_download_24_regular',
           key: 'notes-import',
-          disabled: counts.matched === 0,
+          disabled: chosen === 0,
         }),
         button('text', t('ביטול'), actions.dismissNotes, { key: 'notes-dismiss' }),
       ),
@@ -150,14 +202,14 @@
       el(
         'p',
         { class: 'notes-summary', role: 'alert' },
-        t('לבטל את ההעברה של {count} הערות מאוצריא? הערות ששונו באוצריא יישארו.', {
+        t('למחוק מאוצריא את {count} ההערות שהועתקו? בבר אילן לא נמחק דבר, והערות ששיניתם באוצריא יישארו.', {
           count: count(importer.importedBefore),
         }),
       ),
       el(
         'div',
         { class: 'notes-actions' },
-        button('filled', t('כן, לבטל את ההעברה'), actions.undoNotesImport, { key: 'notes-undo-confirm' }),
+        button('filled', t('כן, למחוק מאוצריא'), actions.undoNotesImport, { key: 'notes-undo-confirm' }),
         button('text', t('חזרה'), actions.declineNotesUndo, { key: 'notes-undo-decline' }),
       ),
     ];
@@ -171,22 +223,22 @@
         'p',
         { class: 'notes-summary', role: 'status' },
         result.failed
-          ? t('הועברו {added} הערות. {failed} לא הועברו, אפשר לנסות שוב.', {
+          ? t('הועתקו {added} הערות. {failed} לא הועתקו, אפשר לנסות שוב.', {
               added: count(result.added),
               failed: count(result.failed),
             })
-          : t('הועברו {added} הערות לאוצריא.', { added: count(result.added) }),
+          : t('הועתקו {added} הערות לאוצריא.', { added: count(result.added) }),
       ),
       el(
         'p',
         { class: 'notes-hint' },
-        t('ההערות מופיעות בספרים באוצריא, וכל אחת מתחילה ב"{marker}".', { marker: Notes.MARKER }),
+        t('ההערות מופיעות בספרים באוצריא, וכל אחת מתחילה ב"{marker}". בבר אילן הן נשארות כמו שהיו.', { marker: Notes.MARKER }),
       ),
       el(
         'div',
         { class: 'notes-actions' },
         button('tonal', t('סגירה'), actions.dismissNotes, { key: 'notes-dismiss' }),
-        button('text', t('ביטול ההעברה'), actions.askNotesUndo, { key: 'notes-undo' }),
+        button('text', t('ביטול ההעתקה'), actions.askNotesUndo, { key: 'notes-undo' }),
       ),
     ];
   }
@@ -199,32 +251,32 @@
       el(
         'p',
         { class: 'notes-text' },
-        t('אפשר להעביר את ההערות לאוצריא. כל הערה נכתבת בספר ובמקום שמתאימים לה, ובבר אילן היא נשארת כמו שהייתה.'),
+        t('אפשר להעתיק את ההערות לאוצריא. כל הערה נכתבת בספר ובמקום שמתאימים לה, ובבר אילן היא נשארת כמו שהייתה.'),
       ),
       allowed
         ? null
         : el(
             'p',
             { class: 'notes-hint is-warning' },
-            t('כדי להעביר הערות צריך לאשר לתוסף, בהגדרות אוצריא ← כלים ← "בר אילן" ← "ניהול הרשאות", את ההרשאות "צפייה בהערות", "עריכת הערות" ו"רשימת ספרים".'),
+            t('כדי להעתיק הערות צריך לאשר לתוסף, בהגדרות אוצריא ← כלים ← "בר אילן" ← "ניהול הרשאות", את ההרשאות "צפייה בהערות", "עריכת הערות" ו"רשימת ספרים".'),
           ),
       result && result.removed !== undefined
         ? el(
             'p',
             { class: 'notes-summary', role: 'status' },
             result.kept
-              ? t('ההעברה בוטלה: נמחקו {removed} הערות. {kept} נשארו כי שונו באוצריא או שהספר לא נמצא.', {
+              ? t('ההעתקה בוטלה: נמחקו מאוצריא {removed} הערות. {kept} נשארו כי שונו באוצריא או שהספר לא נמצא.', {
                   removed: count(result.removed),
                   kept: count(result.kept),
                 })
-              : t('ההעברה בוטלה: נמחקו {removed} הערות.', { removed: count(result.removed) }),
+              : t('ההעתקה בוטלה: נמחקו מאוצריא {removed} הערות.', { removed: count(result.removed) }),
           )
         : null,
       result && result.failed
         ? el(
             'p',
             { class: 'notes-hint is-warning' },
-            t('{count} הערות לא נבדקו או לא נמחקו, ונשארו ברשימת ההעברות. אפשר לנסות שוב.', {
+            t('{count} הערות לא נבדקו או לא נמחקו, ונשארו ברשימת ההעתקות. אפשר לנסות שוב.', {
               count: count(result.failed),
             }),
           )
@@ -238,14 +290,14 @@
           disabled: !allowed,
         }),
         importer.importedBefore
-          ? button('text', t('ביטול ההעברה הקודמת'), actions.askNotesUndo, { key: 'notes-undo' })
+          ? button('text', t('ביטול ההעתקה הקודמת'), actions.askNotesUndo, { key: 'notes-undo' })
           : null,
       ),
       importer.importedBefore
         ? el(
             'p',
             { class: 'notes-hint' },
-            t('{count} הערות הועברו בעבר.', { count: count(importer.importedBefore) }),
+            t('{count} הערות הועתקו בעבר.', { count: count(importer.importedBefore) }),
           )
         : null,
     ];
@@ -270,7 +322,7 @@
         break;
       case Phase.importing:
         body = [
-          progressView(importer.progress, t('מעביר הערות…')),
+          progressView(importer.progress, t('מעתיק הערות…')),
           button('text', importer.cancelling ? t('עוצר…') : t('עצירה'), actions.cancelNotes, {
             key: 'notes-cancel',
             disabled: importer.cancelling,
@@ -279,7 +331,7 @@
         break;
       case Phase.undoing:
         body = [
-          progressView(importer.progress, t('מבטל את ההעברה…')),
+          progressView(importer.progress, t('מבטל את ההעתקה…')),
           button('text', importer.cancelling ? t('עוצר…') : t('עצירה'), actions.cancelNotes, {
             key: 'notes-cancel',
             disabled: importer.cancelling,
@@ -295,7 +347,7 @@
     return el(
       'section',
       { class: 'notes-import', 'aria-labelledby': 'notes-import-title' },
-      el('h3', { class: 'notes-import-title', id: 'notes-import-title' }, t('העברה לאוצריא')),
+      el('h3', { class: 'notes-import-title', id: 'notes-import-title' }, t('העתקה לאוצריא')),
       importer.error ? el('p', { class: 'advanced-status is-error', role: 'alert' }, importer.error) : null,
       body,
     );
@@ -463,7 +515,7 @@
         'header',
         { class: 'page-header' },
         el('h2', { class: 'page-title', id: 'notes-title' }, t('הערות')),
-        el('p', { class: 'page-lead' }, t('ההערות האישיות שכתבת בבר אילן. אפשר לעיין בהן כאן ולהעביר אותן לאוצריא.')),
+        el('p', { class: 'page-lead' }, t('ההערות האישיות שכתבת בבר אילן. אפשר לעיין בהן כאן ולהעתיק אותן לאוצריא.')),
       ),
       content(model, actions),
     );

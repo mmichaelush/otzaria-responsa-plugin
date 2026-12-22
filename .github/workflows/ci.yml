@@ -97,8 +97,10 @@ jobs:
           path: dist
       # עותק בשם קבוע: הקישור הקבוע למתקין האחרון הוא
       # .../releases/latest/download/OtzariaResponsa-Setup.exe
-      - name: Constant-name installer
-        run: cp dist/output/OtzariaResponsa-Setup-*.exe dist/OtzariaResponsa-Setup.exe
+      - name: Constant-name installers
+        run: |
+          cp dist/output/OtzariaResponsa-Setup-*.exe dist/OtzariaResponsa-Setup.exe
+          cp dist/output/OtzariaResponsa-Service-*.exe dist/OtzariaResponsa-Service.exe
       # הערות הגרסה מהסעיף שלה ב-CHANGELOG.md, ולא רשימת קומיטים.
       - name: Release notes
         run: |
@@ -110,6 +112,7 @@ jobs:
           files: |
             dist/output/*.exe
             dist/OtzariaResponsa-Setup.exe
+            dist/OtzariaResponsa-Service.exe
             dist/staging/*.otzplugin
           body_path: dist/notes.md
           fail_on_unmatched_files: true

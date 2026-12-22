@@ -12,6 +12,18 @@
   /** מסמן מחרוזת לתרגום בלי לתרגם אותה עכשיו: התרגום בזמן הציור. */
   const N = (text) => text;
 
+  /**
+   * קיצורי המקלדת שהתוסף מוסיף לאוצריא (contributes.startup.shortcuts), כדי
+   * להציג אותם בהגדרות. בדיקה מוודאת שהרשימה זהה למניפסט.
+   */
+  const SHORTCUTS = Object.freeze([
+    { id: 'responsa-search-selection', key: 'Ctrl+Alt+B', label: N('חיפוש הטקסט המסומן בבר אילן') },
+    { id: 'responsa-open-panel', key: null, label: N('פתיחת לשונית בר אילן') },
+    { id: 'responsa-open-books', key: 'Ctrl+Alt+R', label: N('בר אילן: ספרים') },
+    { id: 'responsa-open-text', key: 'Ctrl+Alt+T', label: N('בר אילן: חיפוש בטקסט') },
+    { id: 'responsa-open-locate', key: 'Ctrl+Alt+L', label: N('בר אילן: איתור מקום') },
+  ]);
+
   /** קיצור המקלדת שבמניפסט, לתצוגה. */
   const SEARCH_SHORTCUT = 'Ctrl+Alt+B';
 
@@ -447,8 +459,9 @@
         ? t('נשמרו {stored} מתוך {total}', { stored: status.stored, total: status.total })
         : null;
     const facts = [];
+    const stopping = running && state.harvestStopping;
     if (running) {
-      facts.push(t('קורא ברקע, לאט ובלי להפריע.'));
+      facts.push(stopping ? t('עוצר אחרי המאמר הנוכחי.') : t('קורא ברקע, לאט ובלי להפריע.'));
       if (counts) facts.push(counts);
       if (status.current) facts.push(t('עכשיו: {title}', { title: status.current }));
     } else if (status && status.state === 'done') {
@@ -474,9 +487,9 @@
       t('קריאת כל הביוגרפיות מראש'),
       facts.join(' '),
       running
-        ? button('tonal', t('עצירה'), actions.stopBiographyHarvest, {
+        ? button('tonal', stopping ? t('עוצר…') : t('עצירה'), actions.stopBiographyHarvest, {
             key: 'biography-harvest-stop',
-            disabled: state.harvestBusy,
+            disabled: state.harvestBusy || stopping,
           })
         : button('tonal', status && status.stored > 0 && !complete ? t('המשך') : t('התחלה'), actions.startBiographyHarvest, {
             key: 'biography-harvest-start',
@@ -487,15 +500,39 @@
 
   /**
    * הכפתורים בשדות החיפוש של אוצריא ("בבר אילן", "מקור הספרים"): אוצריא מציירת
-   * אותם מהמניפסט ואינה נותנת לתוסף להסתיר אותם לפי הגדרה, ולכן כאן רק ההסבר
-   * איך מסירים אותם. אין כאן מתג שלא עושה כלום.
+   * אותם מהמניפסט. את "מקור הספרים" היא מציגה רק כשיש לתוסף ספרים בחיפוש
+   * הספרייה, ולכן המתג ההוא חל גם עליו; את "בבר אילן" אפשר להסיר רק
+   * בהרשאה (`when` על כפתור כזה דורש את אוצריא 0.9.99). אין כאן מתג שלא עושה
+   * כלום.
    */
   function fieldButtonsRow(model) {
     if (!has(model, 'search.field_actions')) return null;
     return infoRow(
       'search_info_24_regular',
       t('כפתורים בשדות החיפוש'),
-      t('הכפתורים "בבר אילן" ו"מקור הספרים" בשדות החיפוש של אוצריא מוצגים תמיד, כי אוצריא לא מאפשרת לתוסף להסתיר אותם לפי הגדרה. כדי להסיר אותם: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← כבו את "כפתורים בשדות החיפוש".'),
+      t('"מקור הספרים" באיתור הספרים נעלם כשמכבים את "ספרי בר אילן בחיפוש הספרייה". את "בבר אילן" (בחיפוש בטקסט ובאיתור מקור), ואת שניהם יחד: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← כבו את "כפתורים בשדות החיפוש".'),
+    );
+  }
+
+  /** קיצורי המקלדת: אוצריא נותנת לשנות ולבטל כל אחד. */
+  function keyboardRow(model) {
+    const allowed = has(model, 'app.shortcuts') && !Domain.lacksStartupPermission(model.permissions);
+    const list = SHORTCUTS.map((entry) => t(entry.label) + (entry.key ? ' (' + entry.key + ')' : '')).join(', ');
+    return infoRow(
+      'keyboard_24_regular',
+      t('קיצורי מקלדת'),
+      allowed
+        ? t('התוסף מוסיף: {list}. כל אחד אפשר לשנות או לבטל בהגדרות אוצריא ← קיצורי מקשים ← "קיצורי תוספים".', { list })
+        : t('קיצורי המקלדת של התוסף כבויים. כדי להפעיל: הגדרות אוצריא ← כלים ← בר אילן ← "ניהול הרשאות" ← הדליקו "קיצורי מקלדת".'),
+    );
+  }
+
+  /** הלשונית עצמה: אוצריא שולטת בה, ולא התוסף. */
+  function toolTabRow() {
+    return infoRow(
+      'apps_list_24_regular',
+      t('הלשונית "בר אילן" באוצריא'),
+      t('אפשר להסתיר את התוסף מהממשק, או להסיר אותו מסרגל הניווט: הגדרות אוצריא ← כלים.'),
     );
   }
 
@@ -504,7 +541,7 @@
     return switchRow({
       iconName: 'note_24_regular',
       title: t('הערות אישיות מבר אילן'),
-      subtitle: t('מוסיף את הלשונית "הערות": רשימת ההערות שכתבתם בבר אילן, ואפשרות להעביר אותן לאוצריא, עם סימון "יובא מבר אילן". שום דבר לא נכתב באוצריא בלי שתאשרו. כשהמתג כבוי, הלשונית נעלמת והתוסף אינו קורא את ההערות.'),
+      subtitle: t('מוסיף את הלשונית "הערות": רשימת ההערות שכתבתם בבר אילן, ואפשרות להעתיק אותן לאוצריא, עם סימון "יובא מבר אילן". שום דבר לא נכתב באוצריא בלי שתאשרו. כשהמתג כבוי, הלשונית נעלמת והתוסף אינו קורא את ההערות.'),
       checked: model.settings.notes,
       key: 'setting-notes',
       onToggle: (value) => actions.setSetting('notes', value),
@@ -694,12 +731,14 @@
         { class: 'page-body' },
         section(
           t('שילוב באוצריא'),
-          t('דרכים להגיע לבר אילן מתוך אוצריא עצמה, גם כשהלשונית "בר אילן" סגורה.'),
+          t('כל מה שהתוסף מוסיף לאוצריא עצמה, ואיך מכבים כל אחד.'),
           librarySearchRow(model, actions),
           contextMenuRow(model, actions),
           contextLocateRow(model, actions),
           searchDialogRow(model, actions),
           fieldButtonsRow(model),
+          keyboardRow(model),
+          toolTabRow(),
         ),
         section(
           t('תכנים מבר אילן'),
@@ -1359,6 +1398,7 @@
   const api = {
     HelpTab,
     SEARCH_SHORTCUT,
+    SHORTCUTS,
     segmented,
     choices,
     switchRow,

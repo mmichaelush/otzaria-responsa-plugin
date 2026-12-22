@@ -31,13 +31,16 @@
           if (handle && typeof handle.unref === 'function') handle.unref();
           return handle;
         });
-      this._cancel = deps.cancel || clearTimeout;
+      // בעטיפה: בדפדפן `clearTimeout` שנקראת כ-`this._cancel(...)` זורקת
+      // "Illegal invocation", ואז "עצירה" לא הייתה נשלחת.
+      this._cancel = deps.cancel || ((handle) => clearTimeout(handle));
       /**
        * `key` — הספר שמוצג. `result` — תשובת השירות (`found`, `heading`, `text`);
        * `error` — כשל, כמו שהשירות דיווח (`code`, `message`).
        * `harvest` — מצב "קריאת כל הביוגרפיות" כמו שהשירות דיווח (`state`, `total`,
        * `stored`, `failed`, `current`, `message`), או `null` כשעוד לא נשאל.
        * `harvestBusy` — הפעלה או עצירה בדרך; `harvestError` — הכשל האחרון.
+       * `harvestStopping` — "עצירה" התקבלה, והמאמר הנוכחי עוד נקרא.
        */
       this.state = {
         key: null,
@@ -46,6 +49,7 @@
         error: null,
         harvest: null,
         harvestBusy: false,
+        harvestStopping: false,
         harvestError: null,
       };
       this._cache = new Map();
@@ -125,9 +129,12 @@
       if (state.harvestBusy) return;
       state.harvestBusy = true;
       this.changed();
-      await this._askHarvest(action);
-      state.harvestBusy = false;
-      this.changed();
+      try {
+        await this._askHarvest(action);
+      } finally {
+        state.harvestBusy = false;
+        this.changed();
+      }
     }
 
     /** שואל את השירות, מעדכן את המצב, ואם הקריאה רצה — קובע מתי לשאול שוב. */
@@ -137,12 +144,17 @@
       try {
         state.harvest = await this.service.biographyHarvest(action);
         state.harvestError = null;
+        if (action !== 'status') state.harvestStopping = action === 'stop';
         if (action !== 'status') this.log.info('ביוגרפיות: ' + action + ' — ' + state.harvest.state);
       } catch (error) {
         this.log.warn('קריאת הביוגרפיות נכשלה', error);
         state.harvestError = error;
+        if (action === 'stop') state.harvestStopping = false;
       }
+      if (!state.harvest || state.harvest.state !== 'running') state.harvestStopping = false;
       if (state.harvest && state.harvest.state === 'running') {
+        // שאלה שהייתה בדרך בזמן הלחיצה אולי כבר קבעה טיימר: רק אחד.
+        this.stopPolling();
         this._pollTimer = this._schedule(() => this._poll(), POLL_MS);
       }
     }

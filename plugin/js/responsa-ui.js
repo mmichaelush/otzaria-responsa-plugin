@@ -48,6 +48,7 @@
         onclick: onClick,
         disabled: opts.disabled || opts.busy,
         'aria-busy': opts.busy ? 'true' : null,
+        'aria-expanded': opts.expanded === undefined ? null : String(opts.expanded),
         dataset: opts.key ? { focusKey: opts.key } : undefined,
       },
       opts.busy ? el('span', { class: 'spinner', 'aria-hidden': 'true' }) : null,
@@ -173,6 +174,14 @@
     });
   }
 
+  /** עדכון של השירות: מדף התוסף בחנות, או המתקין המלא מגיטהב. */
+  function storeButton(actions, kind, key) {
+    return button(kind, t('לדף בחנות'), () => actions.openLink('store'), {
+      key,
+      icon: 'open_24_regular',
+    });
+  }
+
   function serviceMissingView(model, actions) {
     return stateCard({
       iconName: 'arrow_download_24_regular',
@@ -207,6 +216,7 @@
         steps: installSteps(),
         actions: [
           downloadButton(actions),
+          storeButton(actions, 'tonal', 'open-store'),
           retryButton(model, actions),
           button('text', t('העתקת הפרטים'), actions.copyStatus, { key: 'copy-status', icon: 'copy_24_regular' }),
         ],
@@ -238,6 +248,7 @@
           key: 'download',
           icon: 'arrow_download_24_regular',
         }),
+        storeButton(actions, 'tonal', 'open-store'),
         retryButton(model, actions),
       ],
     });
@@ -497,7 +508,8 @@
         { class: 'notice', dataset: { kind: service.kind } },
         icon('arrow_download_24_regular'),
         el('span', { class: 'notice-text' }, service.text),
-        button('text', t('הורדת הגרסה החדשה'), actions.download, { key: 'notice-download' }),
+        storeButton(actions, 'text', 'notice-store'),
+        button('text', t('הורדה מגיטהב'), actions.download, { key: 'notice-download' }),
       );
     }
     const notice = Domain.catalogNotice(model.status, model.health);

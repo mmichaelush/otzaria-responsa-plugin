@@ -1,4 +1,4 @@
-// לשונית "הערות": קריאת ההערות האישיות של בר אילן מהשירות, והעברתן לאוצריא.
+// לשונית "הערות": קריאת ההערות האישיות של בר אילן מהשירות, והעתקתן לאוצריא.
 // בקר נפרד מ-responsa-app.js: למצב הזה יש מחזור חיים משלו (עמוד ברשימה, בדיקה
 // ארוכה, ייבוא, ביטול), והוא אינו צריך לדעת דבר על שאר הלשוניות. ההחלטות
 // (מה מיובא, איך ההערה נראית) ב-responsa-notes.js; כאן רק התיאום מול השירות
@@ -15,6 +15,8 @@
 
   /** מפתח האחסון של יומן הייבוא (`Notes.normalizeLedger`). */
   const LEDGER_KEY = 'responsa_notes_ledger';
+  /** ספרי היעד שהמשתמש הסיר מהסימון (`Notes.destinations`). */
+  const EXCLUDED_KEY = 'responsa_notes_excluded';
 
   /** הקלדה בחיפוש מחכה רגע, כדי שלא תהיה בקשה לכל אות. */
   const SEARCH_DEBOUNCE_MS = 250;
@@ -64,7 +66,11 @@
       result: null,
       error: null,
       cancelling: false,
-      /** המשתמש לחץ "ביטול ההעברה" והמסך מבקש אישור לפני המחיקה. */
+      /** ספרי יעד באוצריא שלא יועתקו אליהם הערות. */
+      excluded: [],
+      /** רשימת ספרי היעד פתוחה; `null` — לפי מספר הספרים. */
+      booksShown: null,
+      /** המשתמש לחץ "ביטול ההעתקה" והמסך מבקש אישור לפני המחיקה. */
       confirmingUndo: false,
       /** כמה הערות כבר יובאו בעבר (לפי היומן). */
       importedBefore: 0,
@@ -199,7 +205,12 @@
       Object.assign(importer, emptyImporter(), { phase: Phase.checking });
       this.changed();
       try {
-        const [notes, ledger] = await Promise.all([this._fetchAll(), this._readLedger()]);
+        const [notes, ledger, excluded] = await Promise.all([
+          this._fetchAll(),
+          this._readLedger(),
+          this._readExcluded(),
+        ]);
+        importer.excluded = excluded;
         const done = Notes.importedSignatures(ledger);
         const items = notes.map((note) => ({
           note,
@@ -279,6 +290,39 @@
       await Promise.all(Array.from({ length: Notes.CHECK_CONCURRENCY }, worker));
     }
 
+    // ------------------------------------------------------- ספרי היעד
+
+    /** קריאה שנכשלה: כל הספרים מסומנים, והמשתמש רואה אותם לפני שמאשר. */
+    async _readExcluded() {
+      try {
+        return Notes.normalizeExcluded(await this.runtime.call('storage.get', { key: EXCLUDED_KEY }));
+      } catch (error) {
+        this.log.warn('קריאת הספרים שהוסרו מהסימון נכשלה', error);
+        return [];
+      }
+    }
+
+    /** סימון או ביטול של ספר יעד. הבחירה נשמרת לבדיקה הבאה. */
+    async toggleBook(key) {
+      const importer = this.state.importer;
+      if (importer.phase !== Phase.review) return;
+      importer.excluded = importer.excluded.includes(key)
+        ? importer.excluded.filter((entry) => entry !== key)
+        : importer.excluded.concat(key);
+      this.changed();
+      try {
+        await this.runtime.call('storage.set', { key: EXCLUDED_KEY, value: importer.excluded });
+      } catch (error) {
+        this.log.warn('שמירת הספרים שהוסרו מהסימון נכשלה', error);
+      }
+    }
+
+    /** פתיחה וסגירה של רשימת ספרי היעד. */
+    showBooks(shown) {
+      this.state.importer.booksShown = shown;
+      this.changed();
+    }
+
     // ------------------------------------------------------------ ייבוא
 
     /**
@@ -289,9 +333,7 @@
     async runImport() {
       const importer = this.state.importer;
       if (importer.phase !== Phase.review) return;
-      const targets = importer.items.filter(
-        (item) => !item.imported && item.resolution && item.resolution.status === 'matched',
-      );
+      const targets = Notes.selected(importer.items, importer.excluded);
       importer.phase = Phase.importing;
       importer.cancelling = false;
       importer.progress = { done: 0, total: targets.length };
@@ -485,7 +527,7 @@
       return phase === Phase.checking || phase === Phase.importing || phase === Phase.undoing;
     }
 
-    /** "ביטול ההעברה": מסך אישור לפני שמוחקים. */
+    /** "ביטול ההעתקה": מסך אישור לפני שמוחקים. */
     askUndo() {
       if (this._busy()) return;
       this.state.importer.confirmingUndo = true;
@@ -546,6 +588,7 @@
     NotesFlow,
     Phase,
     LEDGER_KEY,
+    EXCLUDED_KEY,
     SEARCH_DEBOUNCE_MS,
     MAX_CONSECUTIVE_FAILURES,
     emptyList,

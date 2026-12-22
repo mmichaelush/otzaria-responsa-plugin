@@ -486,7 +486,9 @@ test('serviceNotice: שירות ישן מהתוסף מקבל הערה עם שת�
   const notice = Domain.serviceNotice(service('0.5.1'), '0.5.2');
   assert.equal(notice.kind, 'serviceBehind');
   assert.match(notice.text, /\(גרסה 0\.5\.1\) ישן מהתוסף \(גרסה 0\.5\.2\)/);
-  assert.match(notice.text, /רק מהמתקין/);
+  // היום גם המתקין נמצא בחנות: מפנים לחנות או להתקנה המלאה מגיטהב.
+  assert.match(notice.text, /בחנות של אוצריא, או בהתקנה המלאה מגיטהב/);
+  assert.doesNotMatch(notice.text, /רק מהמתקין/);
   assert.equal(Domain.serviceNotice(service('0.5.2'), '0.5.2'), null);
   assert.equal(Domain.serviceNotice(service('0.5.10'), '0.5.9'), null);
   // לפני boot גרסת התוסף אינה ידועה.
@@ -497,7 +499,7 @@ test('serviceUpdateHint: במסך "השירות לא מגיב" — רק כשהש
   const hint = Domain.serviceUpdateHint({ serverVersion: '0.4.0' }, '0.5.2');
   assert.equal(
     hint,
-    'שירות בר אילן שבמחשב ישן (גרסה 0.4.0), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה (0.5.2). התקינו את המתקין החדש.',
+    'שירות בר אילן שבמחשב ישן (גרסה 0.4.0), והתיקון לתקלה הזו נמצא כנראה בגרסה החדשה (0.5.2). התקינו אותה מדף התוסף בחנות של אוצריא, או מגיטהב.',
   );
   assert.equal(Domain.serviceUpdateHint({ serverVersion: '0.5.2' }, '0.5.2'), null);
   assert.equal(Domain.serviceUpdateHint({ serverVersion: '0.6.0' }, '0.5.2'), null);

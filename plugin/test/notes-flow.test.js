@@ -518,3 +518,45 @@ test('אי אפשר להתחיל בדיקה כשבדיקה כבר רצה', async
   // `_fetchAll` רץ פעם אחת בלבד.
   assert.equal(service.calls.length, 1);
 });
+
+// ---- ביטול העתקה לספר מסוים (דיווח 0.8.1: "ספר הישר לר"ת" הגיע לספר המוסר)
+
+const TWO_BOOKS = [note(1), note(2, { source: 'ספר הישר ב' }), note(3, { source: 'ספר הישר ג' })];
+const twoBooksHits = ({ ref }) =>
+  ref.startsWith('ברכות')
+    ? [hit()]
+    : [hit({ id: 7, bookId: 'ספר הישר', bookUid: 'id:7', title: 'ספר הישר', index: 3 })];
+
+test('אחרי הבדיקה: ספרי היעד באוצריא, עם כמות ומקום לדוגמה מבר אילן', async () => {
+  const { flow } = setup(TWO_BOOKS, { resolveRef: twoBooksHits });
+  await flow.check();
+  assert.deepEqual(Notes.destinations(flow.state.importer.items), [
+    { key: 'id:7', title: 'ספר הישר', count: 2, sample: 'ספר הישר ב' },
+    { key: 'id:42', title: 'ברכות', count: 1, sample: 'ברכות דף 1' },
+  ]);
+});
+
+test('ספר שהוסר מהסימון אינו מקבל הערות, והבחירה נזכרת בבדיקה הבאה', async () => {
+  const { flow, written, store } = setup(TWO_BOOKS, { resolveRef: twoBooksHits });
+  await flow.check();
+  await flow.toggleBook('id:7');
+  assert.equal(Notes.selected(flow.state.importer.items, flow.state.importer.excluded).length, 1);
+  await flow.runImport();
+  assert.deepEqual(written.map((request) => request.bookUid), ['id:42']);
+  assert.equal(flow.state.importer.result.added, 1);
+
+  const again = setup(TWO_BOOKS, { resolveRef: twoBooksHits, store });
+  await again.flow.check();
+  assert.deepEqual(again.flow.state.importer.excluded, ['id:7']);
+  await again.flow.toggleBook('id:7');
+  await again.flow.runImport();
+  assert.deepEqual(again.written.map((request) => request.bookUid), ['id:7', 'id:7']);
+});
+
+// "להעביר" נקרא אצל משתמשים כמחיקה מבר אילן, והם ביטלו מחשש. זו העתקה.
+test('מסכי ההערות אומרים "העתקה", לא "העברה"', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'responsa-notes-ui.js'), 'utf8');
+  const strings = source.match(/t\('[^']*'/g) || [];
+  assert.ok(strings.length > 20);
+  assert.deepEqual(strings.filter((text) => /העבר|להעביר|יועבר|הועבר|מעביר/.test(text)), []);
+});

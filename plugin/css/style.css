@@ -242,6 +242,23 @@ textarea {
   height: 20px;
 }
 
+/* "פתיחת בר אילן": הפעולה העיקרית של הפס, ולכן ממולאת, מודגשת ומוגבהת מעט
+   (כמו כפתור ראשי ב-Material 3). */
+.topbar .show-responsa {
+  min-height: 36px;
+  padding-inline: 14px 16px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-shadow) 28%, transparent);
+}
+
+.topbar .show-responsa:hover:not(:disabled) {
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-shadow) 34%, transparent);
+}
+
+.topbar .show-responsa:disabled {
+  box-shadow: none;
+}
+
 /* ---------- ניווט בין הלשוניות ---------- */
 
 /* רחב: שורה מתחת לפס, על רקע הלשונית ולא בתוך הפס. הנבחרת ברקע
@@ -327,6 +344,12 @@ textarea {
 
   .show-responsa-label {
     display: none;
+  }
+
+  /* בלי שם: ריבוע ממולא עם האייקון בלבד. */
+  .topbar .show-responsa {
+    min-width: 36px;
+    padding-inline: 8px;
   }
 
   .main-tabs {
@@ -3255,6 +3278,18 @@ span.breadcrumb {
   flex-wrap: wrap;
   gap: var(--space-2);
   align-items: center;
+}
+
+/* ספרי היעד: כפתור פתיחה, ומתחתיו שורה עם מתג לכל ספר. */
+.notes-books {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.notes-books .settings-card {
+  align-self: stretch;
 }
 
 .notes-progress .progress {

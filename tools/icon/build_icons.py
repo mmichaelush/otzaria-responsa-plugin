@@ -64,6 +64,7 @@ ICONS = [
     'warning_24_regular',
     'wifi_off_24_regular',
     'wrench_24_regular',
+    'keyboard_24_regular',
 ]
 
 ROOT = Path(__file__).resolve().parents[2]

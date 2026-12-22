@@ -2011,6 +2011,8 @@
         locateNote: (note) => this.notesFlow.locate(note),
         checkNotes: () => this.notesFlow.check(),
         runNotesImport: () => this.notesFlow.runImport(),
+        toggleNotesBook: (key) => this.notesFlow.toggleBook(key),
+        showNotesBooks: (shown) => this.notesFlow.showBooks(shown),
         askNotesUndo: () => this.notesFlow.askUndo(),
         declineNotesUndo: () => this.notesFlow.declineUndo(),
         undoNotesImport: () => this.notesFlow.undo(),

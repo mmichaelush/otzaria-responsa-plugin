@@ -168,6 +168,41 @@
     return counts;
   }
 
+  // --------------------------------------------------------- ספרי היעד
+
+  /** ספר היעד באוצריא, באותו מזהה שנשלח ב-`notes.add` ונרשם ביומן. */
+  const destinationKey = (hit) => String(hit.bookUid || hit.bookId);
+
+  /** מה שמוכן להעתקה (עדיין לא הועתק, ונמצא לו מקום). */
+  const ready = (items) =>
+    items.filter((item) => !item.imported && item.resolution && item.resolution.status === 'matched');
+
+  /**
+   * ספרי היעד באוצריא, כדי שאפשר יהיה לבטל ספר שזוהה לא נכון: `{ key, title,
+   * count, sample }` — [sample] מראה המקום כמו שנכתב בבר אילן. מהגדול לקטן.
+   */
+  function destinations(items) {
+    const books = new Map();
+    for (const item of ready(items)) {
+      const key = destinationKey(item.resolution.hit);
+      const book = books.get(key);
+      if (book) book.count += 1;
+      else books.set(key, { key, title: item.resolution.hit.title, count: 1, sample: placeOf(item.note) });
+    }
+    return [...books.values()].sort((a, b) => b.count - a.count || a.title.localeCompare(b.title, 'he'));
+  }
+
+  /** מה שיועתק בפועל: מוכן, וספר היעד שלו לא הוסר מהסימון. */
+  function selected(items, excluded) {
+    const out = new Set(excluded);
+    return ready(items).filter((item) => !out.has(destinationKey(item.resolution.hit)));
+  }
+
+  /** רשימת הספרים שהוסרו מהסימון, כמו שנשמרה. */
+  function normalizeExcluded(raw) {
+    return Array.isArray(raw) ? raw.filter((key) => typeof key === 'string' && key) : [];
+  }
+
   // ----------------------------------------------------------- יומן ייבוא
 
   /**
@@ -237,6 +272,9 @@
     resolution,
     addRequest,
     summarize,
+    destinations,
+    selected,
+    normalizeExcluded,
     normalizeLedger,
     importedSignatures,
     ledgerRow,

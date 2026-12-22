@@ -48,6 +48,23 @@ class ResponsaBiographyReader {
   static const Duration _copyWait = Duration(seconds: 4);
   static const Duration _commandRepeat = Duration(seconds: 3);
 
+  /// ההפסקה בין "בחר הכל" ל"העתק" בכל ניסיון. במחשב עמוס בר אילן אינה מספיקה
+  /// בפעם הראשונה, ולכן מנסים שוב ומחכים יותר (דיווח מ-CD32 על Windows 11).
+  static const List<Duration> copyPauses = [
+    Duration(milliseconds: 300),
+    Duration(milliseconds: 900),
+    Duration(milliseconds: 1800),
+  ];
+
+  /// [attempt] — ניסיון העתקה אחד; `null` או טקסט ריק אינם הצלחה.
+  static String? copyWithRetries(String? Function(Duration pause) attempt) {
+    for (final pause in copyPauses) {
+      final text = attempt(pause);
+      if (text != null && text.trim().isNotEmpty) return text;
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------- הרשימה
 
   /// כל החיבורים שיש עליהם ביוגרפיה. הדיאלוג נפתח ונסגר, ושום חלון מאמר אינו
@@ -209,20 +226,34 @@ class ResponsaBiographyReader {
     }
     final sequence = ResponsaClipboard.sequence;
     try {
-      final selectAll =
-          ResponsaMenu.commandOf(main, selectAllLabel) ?? fallbackSelectAll;
-      final copy = ResponsaMenu.commandOf(main, copyLabel) ?? fallbackCopy;
-      ResponsaWin32.send(main, ResponsaWin32.wmCommand, wParam: selectAll);
-      automation.pause(const Duration(milliseconds: 300), deadline);
-      ResponsaWin32.send(main, ResponsaWin32.wmCommand, wParam: copy);
-      final changed = _waitFor(
-        automation,
-        deadline,
-        _copyWait,
-        () => ResponsaClipboard.sequence != sequence ? true : null,
-      );
-      final text = changed == null ? null : ResponsaClipboard.readText();
-      if (text == null || text.trim().isEmpty) {
+      final selectAllMenu = ResponsaMenu.commandOf(main, selectAllLabel);
+      final copyMenu = ResponsaMenu.commandOf(main, copyLabel);
+      final selectAll = selectAllMenu ?? fallbackSelectAll;
+      final copy = copyMenu ?? fallbackCopy;
+      final text = copyWithRetries((pause) {
+        if (!active()) ResponsaWin32.activateMdiChild(main, document);
+        if (!active()) return null;
+        final before = ResponsaClipboard.sequence;
+        ResponsaWin32.send(main, ResponsaWin32.wmCommand, wParam: selectAll);
+        automation.pause(pause, deadline);
+        ResponsaWin32.send(main, ResponsaWin32.wmCommand, wParam: copy);
+        final changed = _waitFor(
+          automation,
+          deadline,
+          _copyWait,
+          () => ResponsaClipboard.sequence != before ? true : null,
+        );
+        return changed == null ? null : ResponsaClipboard.readText();
+      });
+      if (text == null) {
+        // לאבחון אצל המשתמש: מאיפה הגיעו מזהי הפקודות, ואם הלוח זז.
+        logLine(
+          'ResponsaBiography: copy failed for "$title"; '
+          'selectAll=$selectAll (menu: ${selectAllMenu != null}), '
+          'copy=$copy (menu: ${copyMenu != null}), '
+          'active=${active()}, '
+          'clipboardChanged=${ResponsaClipboard.sequence != sequence}',
+        );
         throw const ResponsaAutomationException(
           ResponsaFailure.unexpected,
           'בר אילן לא העתיקה את הביוגרפיה.',

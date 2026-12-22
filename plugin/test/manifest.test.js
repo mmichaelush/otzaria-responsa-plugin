@@ -193,3 +193,11 @@ test('אין בחבילה קבצי פיתוח', () => {
   const ignore = read('.otzignore');
   assert.match(ignore, /^test\/$/m);
 });
+
+// כל מה שהתוסף מוסיף לאוצריא מופיע בלשונית ההגדרות, עם הדרך לשלוט בו.
+test('רשימת קיצורי המקלדת בהגדרות זהה למניפסט', () => {
+  const Panels = globalThis.ResponsaPanels;
+  const listed = (Panels.SHORTCUTS || []).map((s) => ({ id: s.id, key: (s.key || '').toLowerCase(), label: s.label }));
+  const declared = startup.shortcuts.map((s) => ({ id: s.id, key: s.key || '', label: s.label }));
+  assert.deepEqual(listed, declared);
+});
