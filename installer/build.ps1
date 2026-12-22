@@ -1,12 +1,12 @@
 ﻿<#
-  בונה את המתקין: השירות, קובץ התוסף, ואז Inno Setup.
+  בונה את המתקין: השירות, קובץ התוסף, ואז NSIS.
 
     pwsh installer/build.ps1              # הכול
     pwsh installer/build.ps1 -SkipHelper  # רק אריזה מחדש, עם השירות שכבר נבנה
 
   הקובץ שמור ב-UTF-8 עם BOM: בלעדיו PowerShell 5.1 קורא אותו כ-ANSI והעברית נשברת.
 
-  דרישות: Dart SDK, Node.js, Python, Inno Setup 6 (ISCC.exe), ועותק של
+  דרישות: Dart SDK, Node.js, Python, NSIS 3 (makensis.exe), ועותק של
   Otzaria/otzaria-plugin-validator (נמשך אוטומטית ל-build/validator).
 #>
 param(
@@ -38,7 +38,8 @@ if (-not $SkipHelper) {
   Step 'בניית השירות'
   Push-Location (Join-Path $root 'helper')
   try {
-    dart pub get | Out-Null
+    # רק מה שנעול ב-pubspec.lock: בנייה של גרסה צריכה להיות ניתנת לשחזור.
+    dart pub get --enforce-lockfile | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'dart pub get נכשל' }
     dart build cli
     if ($LASTEXITCODE -ne 0) { throw 'dart build cli נכשל' }
@@ -55,9 +56,15 @@ if ($LASTEXITCODE -ne 0) { throw 'סימון השירות כתוכנת GUI נכ�
 
 Step 'אריזת התוסף ובדיקתו בוולידטור הרשמי'
 $validator = Join-Path $buildDir 'validator'
-if (-not (Test-Path (Join-Path $validator 'src/cli.js'))) {
-  # אותה גרסה שה-CI מריץ (`@v1`).
-  git clone --depth 1 --branch v1 https://github.com/Otzaria/otzaria-plugin-validator $validator
+# commit קבוע ולא תג זז: הוולידטור אורז את קובץ התוסף שנכנס למתקין.
+$validatorCommit = 'c19e85b5e823b85449cc3e064c14449a28cb2811' # v1.20.1
+$have = if (Test-Path (Join-Path $validator '.git')) { git -C $validator rev-parse HEAD } else { '' }
+if ($have -ne $validatorCommit) {
+  if (Test-Path $validator) { Remove-Item $validator -Recurse -Force }
+  git init --quiet $validator
+  git -C $validator fetch --quiet --depth 1 https://github.com/Otzaria/otzaria-plugin-validator $validatorCommit
+  if ($LASTEXITCODE -ne 0) { throw 'הורדת הוולידטור נכשלה' }
+  git -C $validator checkout --quiet FETCH_HEAD
   if ($LASTEXITCODE -ne 0) { throw 'הורדת הוולידטור נכשלה' }
 }
 $env:INPUT_BUILD = 'true'
@@ -87,20 +94,24 @@ $pluginFile = Join-Path $root "$($manifest.id)-$version.otzplugin"
 if (-not (Test-Path $pluginFile)) { throw "קובץ התוסף לא נבנה: $pluginFile" }
 Move-Item -Force $pluginFile (Join-Path $staging 'OtzariaResponsa.otzplugin')
 
-Step 'Inno Setup'
-$iscc = @(
-  (Join-Path $env:LOCALAPPDATA 'Programs/Inno Setup 6/ISCC.exe'),
-  'C:/Program Files (x86)/Inno Setup 6/ISCC.exe',
-  'C:/Program Files/Inno Setup 6/ISCC.exe'
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw 'ISCC.exe לא נמצא. יש להתקין Inno Setup 6.' }
-# המתקין בודק את גרסת התוסף שבאוצריא מול AppVersion, בתיקייה שנקראת לפי ה-id.
-& $iscc "/DAppVersion=$version" "/DPluginId=$($manifest.id)" "/DMinAppVersion=$($manifest.minAppVersion)" (Join-Path $installer 'OtzariaResponsa.iss')
-if ($LASTEXITCODE -ne 0) { throw 'ISCC נכשל' }
+Step 'NSIS'
+$makensis = @(
+  (Get-Command makensis -ErrorAction SilentlyContinue).Source,
+  'C:/Program Files (x86)/NSIS/makensis.exe',
+  'C:/Program Files/NSIS/makensis.exe'
+) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+if (-not $makensis) { throw 'makensis.exe לא נמצא. יש להתקין NSIS 3.' }
+New-Item -ItemType Directory -Force -Path (Join-Path $installer 'output') | Out-Null
+# minAppVersion בשלושה חלקים: המתקין משווה לגרסת הקובץ של otzaria.exe.
+$minParts = @($manifest.minAppVersion.Split('.') + '0' + '0')[0..2] -join '.'
+$defines = @("/DAPP_VERSION=$version", "/DPLUGIN_ID=$($manifest.id)", "/DMIN_APP_VERSION3=$minParts")
+$script = Join-Path $installer 'OtzariaResponsa.nsi'
+& $makensis /V2 /WX /INPUTCHARSET UTF8 @defines $script
+if ($LASTEXITCODE -ne 0) { throw 'makensis נכשל' }
 
-# "שירות בלבד": אותו שירות בלי קובץ התוסף, להעלאה לחנות אוצריא.
-& $iscc "/DLite=1" "/DAppVersion=$version" "/DPluginId=$($manifest.id)" "/DMinAppVersion=$($manifest.minAppVersion)" (Join-Path $installer 'OtzariaResponsa.iss')
-if ($LASTEXITCODE -ne 0) { throw 'ISCC (שירות בלבד) נכשל' }
+# "שירות בלבד": אותו שירות בלי קובץ התוסף, למי שהתוסף אצלו מהחנות.
+& $makensis /V2 /WX /INPUTCHARSET UTF8 /DLITE @defines $script
+if ($LASTEXITCODE -ne 0) { throw 'makensis (שירות בלבד) נכשל' }
 
 $setup = Join-Path $installer "output/OtzariaResponsa-Setup-$version.exe"
 $lite = Join-Path $installer "output/OtzariaResponsa-Service-$version.exe"

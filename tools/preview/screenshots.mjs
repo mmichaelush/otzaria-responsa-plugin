@@ -44,7 +44,7 @@ const shots = [
   ['help-guide-full', 'scenario=ready&page=help', '1000,3400'],
   ['help-troubleshoot', 'scenario=ready&page=help&tab=troubleshoot'],
   ['help-status', 'scenario=ready&page=help&tab=status'],
-  ['about', 'scenario=ready&page=about', '1000,1200'],
+  ['about', 'scenario=ready&page=about', '1000,1280'],
   ['english-results', 'scenario=ready&lang=en&query=' + encodeURIComponent('מהרש"א')],
   ['english-settings', 'scenario=ready&lang=en&page=settings'],
   ['not-installed', 'scenario=notInstalled'],

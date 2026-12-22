@@ -1588,6 +1588,105 @@ void main() {
     });
   });
 
+  group('זיהוי לחנות אוצריא', () {
+    const path = '/.well-known/otzaria-service';
+    const store = 'https://otzaria.org';
+
+    Future<HttpClientResponse> send({
+      String method = 'GET',
+      Map<String, String> headers = const {},
+    }) async {
+      final request = await client.open(method, '127.0.0.1', server.port, path);
+      headers.forEach(request.headers.set);
+      return request.close();
+    }
+
+    String? allowed(HttpClientResponse response) =>
+        response.headers.value('access-control-allow-origin');
+
+    test('מחזיר את מזהה התוסף ואת גרסת השירות, בדיוק לפי החוזה', () async {
+      await start(withCatalog: false);
+      final response = await send();
+      expect(response.statusCode, 200);
+      expect(response.headers.contentType?.mimeType, 'application/json');
+      final manifest =
+          jsonDecode(File('../plugin/manifest.json').readAsStringSync()) as Map;
+      expect(jsonDecode(await response.transform(utf8.decoder).join()), {
+        'protocolVersion': 1,
+        'serviceId': manifest['id'],
+        'serviceVersion': manifest['version'],
+      });
+      expect(allowed(response), isNull);
+    });
+
+    test('האתר של החנות מורשה לקרוא, ואתר אחר לא', () async {
+      await start(withCatalog: false);
+      final fromStore = await send(
+        headers: {
+          'origin': store,
+          'sec-fetch-mode': 'cors',
+          'sec-fetch-site': 'cross-site',
+        },
+      );
+      await fromStore.drain<void>();
+      expect(fromStore.statusCode, 200);
+      expect(allowed(fromStore), store);
+      expect(fromStore.headers.value('vary'), 'Origin');
+
+      final other = await send(headers: {'origin': 'https://evil.example'});
+      await other.drain<void>();
+      expect(allowed(other), isNull);
+      expect(other.headers.value('vary'), 'Origin');
+    });
+
+    test('בקשה מקדימה של דפדפן (OPTIONS) מהחנות', () async {
+      await start(withCatalog: false);
+      final response = await send(
+        method: 'OPTIONS',
+        headers: {
+          'origin': store,
+          'access-control-request-method': 'GET',
+          'access-control-request-private-network': 'true',
+        },
+      );
+      await response.drain<void>();
+      expect(response.statusCode, 204);
+      expect(allowed(response), store);
+      expect(response.headers.value('access-control-allow-methods'), 'GET');
+      expect(
+        response.headers.value('access-control-allow-private-network'),
+        'true',
+      );
+    });
+
+    test('Host זר נדחה גם כאן, ושיטה אחרת מ-GET', () async {
+      await start(withCatalog: false);
+      final rebinding = await send(
+        headers: {'origin': store, 'host': 'evil.example:${server.port}'},
+      );
+      await rebinding.drain<void>();
+      expect(rebinding.statusCode, 403);
+      expect(allowed(rebinding), isNull);
+
+      final post = await send(method: 'POST');
+      await post.drain<void>();
+      expect(post.statusCode, 405);
+    });
+
+    test('משתמש Windows אחר אינו מזוהה', () async {
+      await start(withCatalog: false, clientSession: (_) => 2);
+      final response = await send(headers: {'origin': store});
+      await response.drain<void>();
+      expect(response.statusCode, 403);
+    });
+
+    test('שאר נקודות הקצה נשארות סגורות גם לאתר החנות', () async {
+      await start(withCatalog: false);
+      final result = await call('GET', '/health', headers: {'origin': store});
+      expect(result.status, 403);
+    });
+  });
+
   test('כותרת Origin כפולה: 403 ולא 500', () async {
     await start();
     final request = await client.get('127.0.0.1', server.port, '/health');

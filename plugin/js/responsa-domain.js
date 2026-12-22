@@ -51,6 +51,8 @@
      * קבוע. כתובת שאפשר להקליד גם במחשב אחר, בלי לחפש בדף.
      */
     setup: REPOSITORY_URL + '/releases/latest/download/OtzariaResponsa-Setup.exe',
+    /** אותו דבר בלי קובץ התוסף ("שירות בלבד"), למי שהתוסף כבר אצלו. */
+    serviceSetup: REPOSITORY_URL + '/releases/latest/download/OtzariaResponsa-Service.exe',
     guide: REPOSITORY_URL + '/blob/main/docs/USER_GUIDE.md',
     issues: REPOSITORY_URL + '/issues',
     store: 'https://otzaria.org/plugins/6abfbb96f4aadb0d88fd755a',

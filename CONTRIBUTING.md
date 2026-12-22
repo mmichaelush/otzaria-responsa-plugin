@@ -12,7 +12,7 @@
 | **Dart SDK 3** | השירות (`helper/`). Dart טהור, בלי Flutter |
 | **Edge או Chrome** | התצוגה המקדימה, `smoke.mjs`, צילומי המסך ובניית סמל התוסף |
 | **Windows + פרויקט השו"ת של בר אילן** | בדיקות חיות (`dart test --run-skipped test/live_*`) ובדיקה ידנית באוצריא |
-| **Inno Setup 6** | בניית המתקין בלבד (`installer/build.ps1`) |
+| **NSIS 3** | בניית המתקין בלבד (`installer/build.ps1`) |
 | **Python 3** | `tools/set_gui_subsystem.py` בבנייה; Pillow לסמל ולצילומים צרים; fontTools לאייקונים |
 
 **אין `npm install`:** לתוסף אין תלויות, אין bundler ואין שלב build.
@@ -86,7 +86,8 @@
 
 | מקום | תפקיד |
 |---|---|
-| `installer/OtzariaResponsa.iss` | מתקין Inno Setup: השירות, והצעה להתקין או לעדכן את התוסף. ההסרה בשלוש רמות (`/MODE=update\|regular\|full`), פירוט ב-`docs/ARCHITECTURE.md` |
+| `installer/OtzariaResponsa.nsi` | מתקין NSIS: השירות, והצעה להתקין או לעדכן את התוסף. ההסרה בשלוש רמות (`/MODE=update\|regular\|full`), פירוט ב-`docs/ARCHITECTURE.md` |
+| `installer/test-installer.ps1` | בדיקת שני המתקינים ב-CI (מתקינה ומסירה באמת) |
 | `installer/build.ps1` | בונה הכול: השירות, קובץ התוסף (דרך הוולידטור) והמתקין. UTF-8 עם BOM |
 | `installer/icon.ico` | סמל המתקין (נבנה, לא נערך) |
 | `tools/preview/` | תצוגה מקדימה בדפדפן: `stub.js` (גשר מדומה), `smoke.mjs`, `screenshots.mjs` |

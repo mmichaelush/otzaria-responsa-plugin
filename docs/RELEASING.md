@@ -53,20 +53,39 @@ git push origin v0.2.0
 | job | מה |
 |---|---|
 | `helper`, `plugin` | בדיקות, והוולידטור הרשמי בלי פרסום |
-| `installer` | `build.ps1`: השירות, קובץ התוסף (דרך הוולידטור) ושני המתקינים |
+| `installer` | `build.ps1`: השירות, קובץ התוסף (דרך הוולידטור, ב-commit נעול) ושני המתקינים (NSIS). אחריו `test-installer.ps1` (התקנה, זיהוי, שדרוג והסרה אמיתיים), ואישור בנייה (`attest-build-provenance`) |
 | `release` | GitHub Release עם `OtzariaResponsa-Setup-X.Y.Z.exe`, `OtzariaResponsa-Service-X.Y.Z.exe` (שירות בלבד), עותקים בשם קבוע של שניהם, ו-`OtzariaResponsa.otzplugin` |
-| `store` | פרסום בחנות אוצריא, **אחרי** ה-Release |
+| `store` | **כבוי** (משתנה `STORE_DIRECT_PUBLISH`): החנות חוסמת עדכון ישיר לתוסף עם שירות. ראו "הגשה לחנות" |
 
-- **`store` מפרסם את הקובץ שב-Release:** הוא פורס אותו ומריץ עליו את הוולידטור (`publish: auto`). הוולידטור מפרסם רק מתיקייה, ולכן לא מעבירים לו את הקובץ עצמו.
-- **התוצאה ב-Summary של הריצה:** עלה, ממתין לאישור, כבר קיים, נכשל, או חסרים סודות.
-- **כשל בחנות לא נוגע ב-Release.** אחרי תיקון (סיסמה, למשל), מריצים שוב רק את `store` ("Re-run failed jobs").
-- **ב-PR וב-push ל-`main` או ל-`release/**` אין פרסום.**
+- **קישורים קבועים לגרסה האחרונה** (בתוסף: `Domain.Links`):
+  - עם התוסף: `https://github.com/mmichaelush/otzaria-responsa-plugin/releases/latest/download/OtzariaResponsa-Setup.exe`
+  - שירות בלבד: `https://github.com/mmichaelush/otzaria-responsa-plugin/releases/latest/download/OtzariaResponsa-Service.exe`
+- **ב-PR וב-push ל-`main` או ל-`release/**` אין פרסום.** אישור הבנייה נוצר גם ב-push, כדי שאפשר לבדוק אותו לפני התג.
 
-### המתקין לחנות
+### הגשה לחנות (תוסף עם שירות)
 
-החנות של אוצריא מאפשרת לצרף לדף התוסף גם מתקין. מצרפים את **`OtzariaResponsa-Service-X.Y.Z.exe`** (שירות בלבד): התוסף מגיע מהחנות עצמה. ה-CI אינו מעלה אותו לחנות; מעלים אותו ידנית אחרי שהגרסה פורסמה.
+התוסף בחנות הוא "תוסף עם שירות", ולכן גרסאות מגישים בטופס `https://otzaria.org/plugins/6abfbb96f4aadb0d88fd755a/service`, ולא דרך ה-CI. ההנחיות המלאות: `docs/service-plugins/DEVELOPERS.he.md` במאגר האתר.
+
+**חנות אוצריא מתחילה בדיקת שירות פעם ב-21 יום**, ולכן מגישים רק אחרי ש-CI של התג עבר.
+
+| שדה | ערך |
+|---|---|
+| קובץ התוסף | `OtzariaResponsa.otzplugin` מה-Release |
+| גרסת שירות / טווח תאימות | `X.Y.Z` / מ-`X.Y.Z`, ללא תקרה רק אם אכן כך |
+| מקור | `mmichaelush/otzaria-responsa-plugin` + ה-commit המלא של התג (`git rev-list -n1 vX.Y.Z`) |
+| מתקין | **`OtzariaResponsa-Setup-X.Y.Z.exe`** (עם התוסף; "שירות בלבד" אינו מתקבל), Windows, x64, Windows 10 |
+| פורט זיהוי | `39700` |
+| נתיב התוסף בתוך המתקין | `OtzariaResponsa.otzplugin` |
+| קישור Release | `https://github.com/mmichaelush/otzaria-responsa-plugin/releases/download/vX.Y.Z/OtzariaResponsa-Setup-X.Y.Z.exe` |
+| הוראות הסרה | הגדרות Windows ← אפליקציות מותקנות ← "שירות בר אילן לאוצריא" ← הסרת התקנה |
+
+לפני ההגשה: `gh attestation verify OtzariaResponsa-Setup-X.Y.Z.exe --repo mmichaelush/otzaria-responsa-plugin`.
+
+עדכון שנוגע בתוסף בלבד (השירות לא השתנה) אפשר להגיש כ"עדכון תוסף בלבד", אבל רק אחרי שאושר שירות אחד.
 
 ## 4. הגדרה חד-פעמית של החנות
+
+נדרש רק ל-`store` הישיר (כבוי כרגע).
 
 1. **סודות:** `OTZARIA_USER` ו-`OTZARIA_PASSWORD` של חשבון החנות. ב-GitHub: Settings ← Secrets and variables ← Actions ← New repository secret. או משורת הפקודה (הערך נשאל בהקלדה):
 

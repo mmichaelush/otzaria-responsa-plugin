@@ -1936,7 +1936,7 @@
       if (this.model.online === false) this.model.online = await this._checkOnline();
       if (this.model.online === false) {
         await this.runtime.notify.info(
-          name === 'setup'
+          name === 'setup' || name === 'serviceSetup'
             ? t('אין כרגע חיבור לאינטרנט. אפשר להוריד את המתקין במחשב אחר ולהעביר אותו בדיסק און קי. כתובת ההורדה: {url}', { url })
             : t('אין כרגע חיבור לאינטרנט, ולכן הדף לא ייפתח. הכתובת: {url}', { url }),
         );

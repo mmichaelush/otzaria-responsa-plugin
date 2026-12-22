@@ -80,6 +80,11 @@ class HttpApi {
   static const int maxBodyBytes = 64 * 1024;
   static const String buildPath = '/catalog/build';
 
+  /// נקודת הזיהוי שחנות אוצריא קוראת מהדפדפן, כדי לדעת אם השירות מותקן
+  /// ובאיזו גרסה (docs/PROTOCOL.md §2.1). היחידה שדפדפן רשאי לפנות אליה.
+  static const String identifyPath = '/.well-known/otzaria-service';
+  static const String storeOrigin = 'https://otzaria.org';
+
   late final Map<String, _JsonHandler> _get;
   late final Map<String, _JsonHandler> _post;
 
@@ -92,9 +97,12 @@ class HttpApi {
       ..set(HttpHeaders.cacheControlHeader, 'no-store')
       ..set('X-Content-Type-Options', 'nosniff');
     try {
-      _guard(request);
       final path = request.uri.path;
-      if (path == buildPath) {
+      if (path != identifyPath) _rejectBrowser(request);
+      _guard(request);
+      if (path == identifyPath) {
+        await _identify(request);
+      } else if (path == buildPath) {
         _requireMethod(request, 'POST');
         final body = await _readJson(request);
         final mode = body['mode'] ?? 'start';
@@ -144,8 +152,8 @@ class HttpApi {
   }
 
   /// אוצריא פונה מ-Dart ואינה שולחת `Origin` או `Sec-Fetch-*`; דפדפן תמיד
-  /// שולח אותן. בדיקת `Host` חוסמת DNS rebinding.
-  void _guard(HttpRequest request) {
+  /// שולח אותן.
+  static void _rejectBrowser(HttpRequest request) {
     final headers = request.headers;
     // `headers[...]` ולא `value`: כותרת כפולה הייתה זורקת ומחזירה 500.
     if (headers['origin'] != null ||
@@ -153,6 +161,11 @@ class HttpApi {
         headers['sec-fetch-mode'] != null) {
       throw const ApiError.forbidden('בקשה מדפדפן אינה מותרת.');
     }
+  }
+
+  /// על כל בקשה, גם על נקודת הזיהוי. בדיקת `Host` חוסמת DNS rebinding.
+  void _guard(HttpRequest request) {
+    final headers = request.headers;
     final hosts = headers[HttpHeaders.hostHeader];
     final host = hosts != null && hosts.length == 1
         ? hosts.single.toLowerCase()
@@ -173,6 +186,34 @@ class HttpApi {
         );
       }
     }
+  }
+
+  /// רק מזהה וגרסה, בלי שום פרט על המחשב או על המשתמש. CORS לאתר החנות
+  /// בלבד; `OPTIONS` הוא הבקשה המקדימה שדפדפנים שולחים לרשת מקומית.
+  Future<void> _identify(HttpRequest request) async {
+    final response = request.response;
+    final origins = request.headers['origin'];
+    final fromStore = origins?.length == 1 && origins!.single == storeOrigin;
+    response.headers.set(HttpHeaders.varyHeader, 'Origin');
+    if (fromStore) {
+      response.headers.set('Access-Control-Allow-Origin', storeOrigin);
+    }
+    if (request.method == 'OPTIONS') {
+      if (fromStore) {
+        response.headers
+          ..set('Access-Control-Allow-Methods', 'GET')
+          ..set('Access-Control-Allow-Private-Network', 'true');
+      }
+      response.statusCode = HttpStatus.noContent;
+      await _close(response);
+      return;
+    }
+    _requireMethod(request, 'GET');
+    await _sendJson(response, 200, const {
+      'protocolVersion': 1,
+      'serviceId': HelperService.pluginId,
+      'serviceVersion': HelperService.serverVersion,
+    });
   }
 
   static void _requireMethod(HttpRequest request, String method) {

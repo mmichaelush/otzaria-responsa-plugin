@@ -254,8 +254,8 @@
 
     // ---- עזרה: פתרון בעיות
     'כתוב שצריך להתקין רכיב': 'It says a component must be installed',
-    'התוסף צריך את "שירות בר אילן לאוצריא", שמחבר בין שתי התוכנות. לוחצים "הורדת המתקין", פותחים את הקובץ ולוחצים "הבא" עד הסוף. אין צורך בהרשאות מנהל. אם הרכיב כבר מותקן — הפעלה מחדש של המחשב מפעילה אותו.':
-      'The plugin needs the "Bar-Ilan service for Otzaria", which connects the two programs. Click "Download installer", open the file and click "Next" to the end. No administrator rights are needed. If it is already installed, restarting the computer starts it.',
+    'התוסף צריך את "שירות בר אילן לאוצריא", שמחבר בין שתי התוכנות. לוחצים "הורדת המתקין", פותחים את הקובץ ולוחצים "התקן" ואז "סיים". אין צורך בהרשאות מנהל. אם הרכיב כבר מותקן — הפעלה מחדש של המחשב מפעילה אותו.':
+      'The plugin needs the "Bar-Ilan service for Otzaria", which connects the two programs. Click "Download installer", open the file, click "Install" and then "Finish". No administrator rights are needed. If it is already installed, restarting the computer starts it.',
     'כתוב שבר אילן לא נמצא במחשב': 'It says Bar-Ilan was not found',
     'התוסף מחפש את פרויקט השו"ת במקומות ההתקנה הרגילים. אם הוא מותקן, פותחים אותו פעם אחת ואז לוחצים "בדיקה חוזרת".':
       'The plugin looks for the Responsa Project in the usual install locations. If it is installed, open it once and click "Check again".',
@@ -331,7 +331,7 @@
     'כדי שאוצריא תוכל לעבוד עם תוכנת בר אילן, יש להתקין במחשב את "שירות בר אילן לאוצריא". ההתקנה לוקחת פחות מדקה ואינה דורשת הרשאות מנהל.':
       'For Otzaria to work with Bar-Ilan, install the "Bar-Ilan service for Otzaria" on this computer. It takes less than a minute and needs no administrator rights.',
     'לחצו על "הורדת המתקין".': 'Click "Download installer".',
-    'פתחו את הקובץ שירד, לחצו "הבא" ובסוף "סיום".': 'Open the downloaded file, click "Next" and finally "Finish".',
+    'פתחו את הקובץ שירד, לחצו "התקן" ובסוף "סיים".': 'Open the downloaded file, click "Install" and finally "Finish".',
     'חזרו לכאן. המסך יתעדכן מעצמו.': 'Come back here. The screen updates by itself.',
     'הורדת המתקין': 'Download installer',
     'כבר התקנתם? אין צורך להתקין שוב. פותחים מתפריט התחל את "הפעלת שירות בר אילן לאוצריא", והמסך יתעדכן בעוד כמה שניות. השירות אמור לעלות מעצמו בכל כניסה ל-Windows.':
@@ -452,6 +452,8 @@
     'דיווח או הצעה ב-GitHub': 'Report a problem or suggest an idea on GitHub',
     'למי שיש חשבון GitHub; אפשר גם בטופס שלמעלה': 'For those with a GitHub account; you can also use the form above',
     'המתקין של השירות ושל התוסף יחד': 'The installer for both the service and the plugin',
+    'הורדת השירות בלבד': 'Download the service only',
+    'בלי קובץ התוסף: למי שהתוסף כבר אצלו, למשל מחנות אוצריא': 'Without the plugin file: for those who already have the plugin, for example from the Otzaria store',
     'מסך הפתיחה': 'Welcome screen',
     'הדיווח נשלח למפתח דרך אוצריא, יחד עם פרטי המערכת, יומן הפעולות האחרונות (כולל חיפושים וספרים שנפתחו) ויומן השירות (מהדורות בר אילן שנמצאו ומיקומן). שם המשתמש מושמט מכל נתיב. לפני השליחה אוצריא מבקשת אישור.':
       'The report is sent to the developer through Otzaria, with the system details, the recent activity log (including searches and opened books) and the service log (the Bar-Ilan editions found and their locations). The user name is removed from every path. Otzaria asks for confirmation before sending.',
