@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:responsa_helper/src/catalog/responsa_catalog_repository.dart';
 import 'package:responsa_helper/src/native/responsa_installation.dart';
 import 'package:responsa_helper/src/server/diagnostics.dart';
 import 'package:test/test.dart';
@@ -99,5 +101,33 @@ void main() {
     expect(tail.length, lessThanOrEqualTo(HelperDiagnostics.tailChars));
     expect(tail, startsWith('2026-10-06 09:00:00 entry'));
     expect(tail, endsWith('entry 499 ${'x' * 100}'));
+  });
+
+  // דיווח 0.8.1: בזמן קריאת הרשימה "פרטי השירות לא התקבלו". בר אילן עסוק אינו
+  // עונה, והשירות חיכה לו יותר מהזמן שהתוסף מחכה לשירות.
+  test('בר אילן שאינו עונה: הפרטים והיומן חוזרים בתוך הזמן של התוסף', () async {
+    final plugin = File(
+      p.join('..', 'plugin', 'js', 'responsa-service.js'),
+    ).readAsStringSync();
+    final budget = Duration(
+      milliseconds: int.parse(
+        RegExp(r'const DIAGNOSTICS_MS = (\d+);').firstMatch(plugin)!.group(1)!,
+      ),
+    );
+    final watch = Stopwatch()..start();
+    final report = await HelperDiagnostics.collect(
+      serverVersion: '0.0.0',
+      startedAt: DateTime.now(),
+      sessionId: null,
+      catalog: () async => ResponsaCatalogInfo.missing,
+      lastBuild: null,
+      runningBuild: 'for 900 min, 278000 rows, section 8/22',
+      readInstallations: () => Completer<List<String>>().future,
+    );
+    // שנייה לרשת ולקידוד; גם תוסף ישן, שמחכה 5 שניות, צריך לקבל תשובה.
+    expect(watch.elapsed, lessThan(const Duration(seconds: 4)));
+    expect(watch.elapsed, lessThan(budget));
+    expect(report['summary'], contains('section 8/22'));
+    expect(report['summary'], contains('installations: no answer'));
   });
 }
