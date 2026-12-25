@@ -8,6 +8,7 @@ import 'package:responsa_helper/src/text/responsa_hebrew.dart';
 import 'package:responsa_helper/src/text/responsa_names.dart';
 import 'package:responsa_helper/src/native/responsa_profile.dart';
 import 'package:responsa_helper/src/native/responsa_win32.dart';
+import 'package:responsa_helper/src/native/responsa_window_limit.dart';
 
 /// תוצאת פתיחה מוצלחת.
 class ResponsaOpenOutcome {
@@ -57,6 +58,13 @@ class ResponsaDeadline {
       ResponsaDeadline(remaining < cap ? remaining : cap);
 }
 
+/// בר אילן הציג "חלונות רבים מדי" במקום לפתוח.
+class _WindowRefused implements Exception {
+  final ResponsaWindowKind kind;
+
+  const _WindowRefused(this.kind);
+}
+
 /// אוטומציה חוסמת מול מופע חי של פרויקט השו"ת - חייבת לרוץ באיזולט רקע.
 /// `WM_CLOSE` מפיל את התוכנה: מודאל נסגר בכפתור האישור, חלון MDI ב-`WM_MDIDESTROY`.
 class ResponsaAutomation {
@@ -90,6 +98,10 @@ class ResponsaAutomation {
 
   /// תקציב להמתנה לחלון הספר אחרי לחיצה מוצלחת על "הצג טקסט".
   static const Duration windowBudget = Duration(seconds: 45);
+
+  /// אחרי כמה זמן בלי חלון חדש מתקבל חלון קיים באותה כותרת (פתיחה: 2.8
+  /// שניות בחציון).
+  static const Duration _existingWindowGrace = Duration(seconds: 3);
 
   /// התוכנה עסוקה בציור החלון החדש, וקריאה מיידית אחריו נבלעת.
   static const Duration _afterOpenSettle = Duration(seconds: 1);
@@ -321,81 +333,53 @@ class ResponsaAutomation {
     }
   }
 
-  /// בכ-22 חלונות התוכנה מפסיקה בשקט ליצור חלונות. סוגר כמה שצריך כדי לפנות
-  /// מקום לאחד, ורק לפי [windowsToRelease].
-  int releaseMdiWindows(int main) {
-    final titles = ResponsaWin32.mdiTitles(main);
-    final toClose = windowsToRelease(
-      titles: titles,
-      opened: _openedWindows,
-      active: titles.length < profile.mdiSoftLimit
-          ? null
-          : ResponsaWin32.mdiActiveTitle(main),
-      profile: profile,
-    );
-    if (toClose.isEmpty) return 0;
-    logLine(
-      'ResponsaAutomation: ${titles.length} חלונות פתוחים; נסגרים '
-      '${toClose.length} כדי להשאיר מקום',
-    );
-
-    final client = ResponsaWin32.mdiClient(main);
-    if (client == null) return 0;
-    var closed = 0;
-    for (final child in ResponsaWin32.directChildren(client)) {
-      if (closed >= toClose.length) break;
-      final title = ResponsaWin32.windowText(child);
-      if (title.isEmpty || !toClose.contains(title)) continue;
-      ResponsaWin32.destroyMdiChild(main, child);
-      closed++;
-      sleepFor(const Duration(milliseconds: 200));
+  /// ההודעה של בר אילן שאין מקום לחלון נוסף, כשהיא על המסך.
+  ResponsaWindowKind? windowLimitRefusal() {
+    for (final modal in ResponsaDiscovery.discoverAll(
+      pid,
+      profile.infoModalHints,
+    )) {
+      final message = modal.handle('message');
+      if (message == null) continue;
+      final kind = ResponsaWindowLimit.kindOf(
+        ResponsaWin32.windowText(message),
+      );
+      if (kind != null) return kind;
     }
-    _openedWindows.removeWhere(toClose.contains);
-    return closed;
+    return null;
   }
 
-  /// אילו חלונות לסגור לפני פתיחה. פונקציה טהורה, כי כל טעות כאן סוגרת
-  /// חלונות שהמשתמש קורא בהם (דיווח 23.11.2026: "דורס חלונות שכבר היו פתוחים
-  /// בלי סיבה"). הכלל: כמה שחייבים בלבד.
-  ///
-  /// - מתחת ל-[ResponsaVersionProfile.mdiSoftLimit] לא נסגר דבר.
-  /// - מעל [ResponsaVersionProfile.mdiHardLimit] גם לא: אם נפתחו יותר חלונות
-  ///   מהתקרה, התקרה אינה חלה במהדורה הזו (בר אילן 34 עבדה עם 119 חלונות).
-  /// - ביניהם נסגרים רק חלונות שאוצריא פתחה (הישן קודם), בדיוק כמה שצריך כדי
-  ///   להשאיר מקום לחלון אחד: לא ירידה לכמה חלונות קבועים.
-  /// - בתקרה עצמה, כשהתוכנה כבר לא יכולה ליצור חלון, גם חלונות אחרים, מהתחתון
-  ///   בסדר החלונות (הסביר שלא בשימוש). החלון הפעיל לעולם לא.
-  static Set<String> windowsToRelease({
-    required List<String> titles,
-    required List<String> opened,
-    required String? active,
-    required ResponsaVersionProfile profile,
-  }) {
-    final count = titles.length;
-    if (count < profile.mdiSoftLimit || count > profile.mdiHardLimit) {
-      return const {};
-    }
-    final needed = count - profile.mdiSoftLimit + 1;
+  /// כמה חלונות נסגרים לכל היותר בפעולה אחת. אחד מספיק כשהתוכנה בגבול;
+  /// אם גם אחרי שניים היא מסרבת (המשתמש הוריד את המגבלה מתחת למה שפתוח),
+  /// לא ממשיכים לסגור לו חלונות.
+  static const int maxClosedPerAction = 2;
 
-    // כותרת ריקה אינה נסגרת לעולם: `windowText` מחזיר '' גם לחלון שלא ענה,
-    // ו-'' ברשימת היעד היה סוגר כל חלון כזה.
-    final present = titles.where((title) => title.isNotEmpty).toSet();
-    final wanted = <String>{};
-    for (final title in opened) {
-      if (wanted.length >= needed) break;
-      if (title == active || !present.contains(title)) continue;
-      wanted.add(title);
+  /// אחרי שבר אילן סירב: מאשר את ההודעה וסוגר חלון אחד, לפי
+  /// [ResponsaWindowLimit.windowToClose]. `false` כשאין מה לסגור.
+  bool closeOneWindow(int main, ResponsaWindowKind kind) {
+    dismissInfoModals();
+    final client = ResponsaWin32.mdiClient(main);
+    if (client == null) return false;
+    final title = ResponsaWindowLimit.windowToClose(
+      titles: ResponsaWin32.mdiTitles(main),
+      opened: _openedWindows,
+      active: ResponsaWin32.mdiActiveTitle(main),
+      kind: kind,
+    );
+    if (title == null) return false;
+    // מהתחתון: כשיש שני חלונות בכותרת זהה, העליון הוא שקוראים בו.
+    for (final child in ResponsaWin32.directChildren(client).reversed) {
+      if (ResponsaWin32.windowText(child) != title) continue;
+      logLine(
+        'ResponsaAutomation: בר אילן הודיע שאין מקום לחלון (${kind.name}); '
+        'נסגר "$title"',
+      );
+      ResponsaWin32.destroyMdiChild(main, child);
+      _openedWindows.remove(title);
+      sleepFor(const Duration(milliseconds: 300));
+      return true;
     }
-    if (count >= profile.mdiHardLimit) {
-      for (final title in titles.reversed) {
-        if (wanted.length >= needed) break;
-        if (title.isEmpty || title == active || wanted.contains(title)) {
-          continue;
-        }
-        wanted.add(title);
-      }
-    }
-    return wanted;
+    return false;
   }
 
   // -------------------------------------------------------- פתיחת ספר
@@ -427,9 +411,6 @@ class ResponsaAutomation {
     final openRef = ladder.first;
 
     final main = mainWindow;
-    final released = releaseMdiWindows(main);
-    final before = ResponsaWin32.mdiTitles(main).toSet();
-    final atLimit = profile.nearsWindowCap(before.length);
 
     final tried = <String>[];
     var usedRef = openRef;
@@ -521,36 +502,43 @@ class ResponsaAutomation {
       }
     }
     pause(const Duration(milliseconds: 400), deadline);
-    // `false` = התוכנה תקועה והבקשה לא התקבלה; המתנה לחלון הייתה שורפת את
-    // כל התקציב ומדווחת "פג הזמן".
-    if (!ResponsaWin32.click(showButton)) {
-      throw ResponsaAutomationException(
-        ResponsaFailure.timeout,
-        'פרויקט השו"ת לא הגיב ללחיצה על "הצג טקסט"',
-        {'ref': openRef, 'usedRef': usedRef},
-      );
-    }
-
-    final String title;
-    try {
-      title = _awaitBookWindow(
-        main,
-        before,
-        chosen,
-        expectedTitle,
-        deadline,
-        preferResponsa: preferResponsa,
-      );
-    } on ResponsaAutomationException catch (error) {
-      // בתקרה, "אין חלון חדש" אינו איטיות אלא סירוב שקט של התוכנה.
-      if (error.failure == ResponsaFailure.timeout && atLimit) {
+    var released = 0;
+    var before = const <String>{};
+    String title;
+    while (true) {
+      before = ResponsaWin32.mdiTitles(main).toSet();
+      // בלי לחכות ללחיצה: כשאין מקום לחלון, בר אילן מציג הודעה מתוך הטיפול
+      // בה, ושליחה שממתינה לתשובה הייתה נתקעת עד שמישהו יאשר.
+      if (!ResponsaWin32.postClick(showButton)) {
+        throw ResponsaAutomationException(
+          ResponsaFailure.timeout,
+          'פרויקט השו"ת לא הגיב ללחיצה על "הצג טקסט"',
+          {'ref': openRef, 'usedRef': usedRef},
+        );
+      }
+      try {
+        title = _awaitBookWindow(
+          main,
+          before,
+          chosen,
+          expectedTitle,
+          deadline,
+          preferResponsa: preferResponsa,
+        );
+        break;
+      } on _WindowRefused catch (refused) {
+        if (released < maxClosedPerAction &&
+            closeOneWindow(main, refused.kind)) {
+          released++;
+          continue;
+        }
+        dismissInfoModals();
         throw ResponsaAutomationException(
           ResponsaFailure.mdiWindowLimitReached,
           'פרויקט השו"ת אינו פותח חלונות נוספים — יש לסגור חלונות בתוכנה',
           {'windows': before.length},
         );
       }
-      rethrow;
     }
 
     // נרשם כשלנו לפני האימות ולפני כל מה שיכול לזרוק: חלון שנפסל ולא נרשם
@@ -861,8 +849,10 @@ class ResponsaAutomation {
     final targets = [?expectedTitle, chosen];
     // חציון הפתיחה 2.8 שניות; מופע שלא יצר חלון תוך [windowBudget] תקוע.
     final own = deadline.within(windowBudget);
+    final clock = Stopwatch()..start();
     while (!own.expired) {
       checkpoint(deadline);
+      if (windowLimitRefusal() case final kind?) throw _WindowRefused(kind);
       final titles = ResponsaWin32.mdiTitles(main);
       final fresh = [
         for (final title in titles)
@@ -875,11 +865,15 @@ class ResponsaAutomation {
       }
       // חלון קיים שתואם: שחזור-הסשן פותח חלונות בעלייה, ולכן ספר
       // שכבר פתוח לא ייצור חלון נוסף.
-      for (final title in titles) {
-        if (title.isNotEmpty &&
-            fits(title) &&
-            targets.any((t) => ResponsaHebrew.titlesMatch(t, title))) {
-          return title;
+      // רק אחרי שהייתה לתוכנה הזדמנות לפתוח חלון או לסרב: הלחיצה נשלחת בלי
+      // המתנה, וחלון ישן באותה כותרת היה מוחזר לפני שהיא טופלה.
+      if (clock.elapsed >= _existingWindowGrace) {
+        for (final title in titles) {
+          if (title.isNotEmpty &&
+              fits(title) &&
+              targets.any((t) => ResponsaHebrew.titlesMatch(t, title))) {
+            return title;
+          }
         }
       }
       // חלון חדש יחיד שאינו תואם מתקבל והאימות יכריע. לא כשיש כמה: שחזור

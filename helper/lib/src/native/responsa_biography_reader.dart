@@ -8,6 +8,7 @@ import 'package:responsa_helper/src/native/responsa_clipboard.dart';
 import 'package:responsa_helper/src/native/responsa_menu.dart';
 import 'package:responsa_helper/src/native/responsa_tree_reader.dart';
 import 'package:responsa_helper/src/native/responsa_win32.dart';
+import 'package:responsa_helper/src/native/responsa_window_limit.dart';
 import 'package:responsa_helper/src/text/responsa_book_catalog.dart';
 
 /// "כלים ← ביוגרפיה" של בר אילן: עץ של חיבורים, ולכל אחד מאמר שנפתח בחלון
@@ -115,11 +116,10 @@ class ResponsaBiographyReader {
   static String readText(
     ResponsaAutomation automation,
     BiographyEntry entry,
-    ResponsaDeadline deadline,
-  ) {
+    ResponsaDeadline deadline, {
+    bool retryWhenFull = true,
+  }) {
     final main = automation.mainWindow;
-    // בר אילן מפסיקה לפתוח חלונות מעל התקרה, ובשקט.
-    automation.releaseMdiWindows(main);
     final before = _documentWindows(main);
 
     final dialog = _openDialog(automation, deadline);
@@ -162,12 +162,28 @@ class ResponsaBiographyReader {
       if (!posted) _closeDialog(dialog);
     }
 
+    ResponsaWindowKind? full;
     final document = _waitFor(automation, deadline, _documentWait, () {
+      full = automation.windowLimitRefusal();
+      // 0 = אין חלון: בר אילן סירב, ואין טעם להמשיך לחכות.
+      if (full != null) return 0;
       for (final window in _documentWindows(main)) {
         if (!before.contains(window)) return window;
       }
       return null;
     });
+    if (full case final kind?) {
+      final freed = retryWhenFull && automation.closeOneWindow(main, kind);
+      _closeDialog(dialog);
+      if (freed) {
+        return readText(automation, entry, deadline, retryWhenFull: false);
+      }
+      automation.dismissInfoModals();
+      throw const ResponsaAutomationException(
+        ResponsaFailure.mdiWindowLimitReached,
+        'פרויקט השו"ת אינו פותח חלונות נוספים — יש לסגור חלונות בתוכנה',
+      );
+    }
     if (document == null) {
       _closeDialog(dialog);
       throw const ResponsaAutomationException(

@@ -57,7 +57,13 @@ abstract interface class ResponsaBiographySource {
 /// הגדרת המשתמש), ומריצה את הפעולה החוסמת באיזולט רקע. נפרד מ-
 /// [ResponsaController] כי הוא עוסק בדבר אחד, ואינו חולק איתו מצב.
 class ResponsaBiographyController implements ResponsaBiographySource {
-  const ResponsaBiographyController();
+  const ResponsaBiographyController({this.openedWindows = _none});
+
+  /// החלונות שאוצריא פתחה: כשאין מקום לחלון המאמר, נסגר קודם אחד מהם ולא חלון
+  /// שהמשתמש פתח בעצמו.
+  final List<String> Function() openedWindows;
+
+  static List<String> _none() => const [];
 
   /// עץ של אלף חיבורים נקרא בכמה שניות (6.5 ב-CD25) ובארבע דקות בכל היותר גם
   /// במחשב איטי; מאמר אחד, בדקה וחצי. קריאה ראשונה בהפעלה קרה עלולה לעבור את
@@ -80,11 +86,14 @@ class ResponsaBiographyController implements ResponsaBiographySource {
     BiographyEntry entry, {
     String? installPath,
     bool allowLaunch = true,
-  }) => _run(
-    installPath,
-    allowLaunch,
-    () => Isolate.run(() => _textInIsolate(entry, installPath)),
-  );
+  }) {
+    final opened = List.of(openedWindows());
+    return _run(
+      installPath,
+      allowLaunch,
+      () => Isolate.run(() => _textInIsolate(entry, installPath, opened)),
+    );
+  }
 
   Future<ResponsaBiographyReport> _run(
     String? installPath,
@@ -129,7 +138,8 @@ class ResponsaBiographyController implements ResponsaBiographySource {
   static ResponsaBiographyReport _textInIsolate(
     BiographyEntry entry,
     String? installPath,
-  ) => _guarded(installPath, (automation) {
+    List<String> opened,
+  ) => _guarded(installPath, opened: opened, (automation) {
     final text = ResponsaBiographyReader.readText(
       automation,
       entry,
@@ -140,11 +150,12 @@ class ResponsaBiographyController implements ResponsaBiographySource {
 
   static ResponsaBiographyReport _guarded(
     String? installPath,
-    ResponsaBiographyReport Function(ResponsaAutomation automation) action,
-  ) {
+    ResponsaBiographyReport Function(ResponsaAutomation automation) action, {
+    List<String> opened = const [],
+  }) {
     final (:automation, :message) = ResponsaController.attach(
       installPath,
-      const [],
+      opened,
     );
     if (automation == null) {
       return ResponsaBiographyReport.failed(

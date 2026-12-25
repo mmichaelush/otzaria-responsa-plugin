@@ -86,7 +86,7 @@ class HelperService {
 
   /// `id` שבמניפסט התוסף: כך חנות אוצריא מזהה את השירות כשלו.
   static const String pluginId = 'com.otzaria-responsa';
-  static const String serverVersion = '0.8.3';
+  static const String serverVersion = '0.8.4';
   static const int apiVersion = 1;
   static const List<String> capabilities = [
     'catalog',

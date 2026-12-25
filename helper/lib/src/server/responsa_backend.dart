@@ -67,7 +67,9 @@ class NativeResponsaBackend implements ResponsaBackend {
   final ResponsaCatalogBuildService _builder = ResponsaCatalogBuildService();
 
   @override
-  final ResponsaBiographySource biography = const ResponsaBiographyController();
+  late final ResponsaBiographySource biography = ResponsaBiographyController(
+    openedWindows: () => _controller.openedWindows,
+  );
 
   @override
   Future<ResponsaStatus> status() => _controller.status();

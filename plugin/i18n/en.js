@@ -405,7 +405,7 @@
     'השירות דחה את הבקשה.': 'The service rejected the request.',
     'ההוראות המלאות בלשונית "בר אילן".': 'Full instructions are in the "Bar-Ilan" tab.',
     'אין "חיפוש בבר אילן" בתפריט של לחיצה ימנית': '"Search in Bar-Ilan" is missing from the right-click menu',
-    'בר אילן מפסיק לפתוח חלונות חדשים כשפתוחים בו כ-22. התוסף סוגר רק חלונות שהוא עצמו פתח, ורק כשיש 18 או יותר. סוגרים בבר אילן כמה חלונות ומנסים שוב.': 'Bar-Ilan stops opening new windows when about 22 are open. The plugin closes only windows it opened itself, and only when 18 or more are open. Close a few windows in Bar-Ilan and try again.',
+    'מגבלת החלונות היא הגדרה של בר אילן עצמו. רק כשבר אילן מודיע שאין מקום לחלון נוסף, התוסף סוגר חלון אחד (קודם חלון שהוא פתח) ומנסה שוב. אם ההודעה חוזרת, סוגרים בבר אילן כמה חלונות או מגדילים את המגבלה בהגדרות בר אילן.': 'The window limit is a setting of Bar-Ilan itself. Only when Bar-Ilan says there is no room for another window does the plugin close one window (one it opened, first) and try again. If the message repeats, close a few windows in Bar-Ilan or raise the limit in Bar-Ilan\'s settings.',
     'הוספת רכיבים לתוכנה': 'Add components to the app',
     'לפחות עשרה תווים': 'At least ten characters',
     '"חיפוש בבר אילן" בלחיצה ימנית דורש הרשאה אחת שכבויה עכשיו.': '"Search in Bar-Ilan" from the right-click menu needs one permission that is currently off.',

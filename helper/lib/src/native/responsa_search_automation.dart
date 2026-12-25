@@ -7,6 +7,7 @@ import 'package:responsa_helper/src/native/responsa_installation_discovery.dart'
 import 'package:responsa_helper/src/native/responsa_profile.dart';
 import 'package:responsa_helper/src/native/responsa_search_scope.dart';
 import 'package:responsa_helper/src/native/responsa_win32.dart';
+import 'package:responsa_helper/src/native/responsa_window_limit.dart';
 
 /// מה בר אילן עשה עם החיפוש. בכל המצבים חלון התשובה שלו נשאר פתוח: הוא
 /// הממשק שבו המשתמש ממשיך.
@@ -291,13 +292,11 @@ class ResponsaSearchAutomation {
     // ספרים. הסיכום נסגר קודם: הוא מעל כל השאר.
     closeSearchSummaries();
     _automation.dismissInfoModals();
-    _automation.releaseMdiWindows(main);
 
     final client = ResponsaWin32.mdiClient(main);
     final before = client == null
         ? const <int>{}
         : ResponsaWin32.directChildren(client).toSet();
-    final atLimit = _profile.nearsWindowCap(before.length);
 
     var dialog = _ensureKind(ensureSearchDialog(deadline), setup, deadline);
     if (setup.scope case final scope?) {
@@ -330,7 +329,6 @@ class ResponsaSearchAutomation {
         main,
         client,
         before,
-        atLimit,
         // גם כשלא עברנו ממנו: התוצאות שלו בלי "נמצאו N".
         anyWindowIsResult: setup.freeForm || isFreeForm(dialog.hwnd),
         keepSummary: setup.keepSummary,
@@ -352,8 +350,7 @@ class ResponsaSearchAutomation {
     ResponsaDeadline deadline,
     int main,
     int? client,
-    Set<int> before,
-    bool atLimit, {
+    Set<int> before, {
     bool anyWindowIsResult = false,
     bool keepSummary = false,
   }) {
@@ -365,32 +362,43 @@ class ResponsaSearchAutomation {
       logLine('ResponsaSearch: שדה החיפוש מכיל "$echoed" ולא "$query"');
     }
     _automation.pause(_settle, deadline);
-    // מודאל שלא נסגר למעלה היה נקרא כתשובה מיידית על החיפוש הזה.
-    final stale = _visibleDialogHandles().toSet();
-    ResponsaWin32.postClick(button);
-
-    final ResponsaSearchOutcome outcome;
-    try {
-      outcome = _awaitOutcome(
+    var released = 0;
+    var mdiBefore = before;
+    ResponsaSearchOutcome outcome;
+    while (true) {
+      // מודאל שלא נסגר למעלה היה נקרא כתשובה מיידית על החיפוש הזה.
+      final stale = _visibleDialogHandles().toSet();
+      ResponsaWin32.postClick(button);
+      final answer = _awaitOutcome(
         main,
         dialog,
         button,
         deadline,
         mdiClient: client,
-        mdiBefore: before,
+        mdiBefore: mdiBefore,
         stale: stale,
         anyWindowIsResult: anyWindowIsResult,
       );
-    } on ResponsaAutomationException catch (error) {
-      // בתקרה, "אין חלון תוצאות" אינו איטיות אלא סירוב שקט של התוכנה.
-      if (error.failure == ResponsaFailure.timeout && atLimit) {
+      final full = answer.state == ResponsaSearchState.refused
+          ? ResponsaWindowLimit.kindOf(answer.message ?? '')
+          : null;
+      if (full == null) {
+        outcome = answer;
+        break;
+      }
+      if (released >= ResponsaAutomation.maxClosedPerAction ||
+          !_automation.closeOneWindow(main, full)) {
+        _automation.dismissInfoModals();
         throw ResponsaAutomationException(
           ResponsaFailure.mdiWindowLimitReached,
           'פרויקט השו"ת אינו פותח חלונות נוספים — יש לסגור חלונות בתוכנה',
-          {'windows': before.length},
+          {'windows': mdiBefore.length},
         );
       }
-      rethrow;
+      released++;
+      mdiBefore = client == null
+          ? const <int>{}
+          : ResponsaWin32.directChildren(client).toSet();
     }
 
     if (outcome.window case final title?) _automation.adoptWindow(title);
