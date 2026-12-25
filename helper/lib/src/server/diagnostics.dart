@@ -33,7 +33,7 @@ class HelperDiagnostics {
 
   /// גילוי ההתקנות סורק כל כונן ושואל את חלונות בר אילן, שעשוי להיות תקוע.
   /// אחרי החסם הסיכום יוצא בלעדיו (האיזולט ממשיך עד שיסיים, ונזרק).
-  static const Duration _installationsTimeout = Duration(seconds: 3);
+  static const Duration _installationsTimeout = Duration(seconds: 2);
 
   static Future<Map<String, Object?>> collect({
     required String serverVersion,
