@@ -117,6 +117,7 @@ class ResponsaTreeReader {
     int fromSection = 0,
     Set<String> skip = const {},
     void Function(bool waiting)? onWaiting,
+    void Function(int section, List<ResponsaTreeNode> nodes)? onSectionRead,
   }) {
     final session = ResponsaTreeSession.open(pid, treeHandle);
     if (session == null) {
@@ -176,6 +177,7 @@ class ResponsaTreeReader {
           '${completed ? '' : ' (stopped)'}',
         );
         if (!completed) break;
+        onSectionRead?.call(i, walk.nodes.sublist(before));
         onSection?.call(i + 1, sections.length);
       }
     } finally {

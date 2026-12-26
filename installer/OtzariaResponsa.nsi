@@ -63,7 +63,10 @@ Name "${APP_NAME}"
 !endif
 InstallDir "${APP_DIR}"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+; בלי דחיסה: חנות אוצריא מחלצת את התוסף ב-7-Zip ודוחה מתקין שלא לכל קובץ בו
+; יש גודל ידוע מראש. בדחיסת SOLID אין גודל לקובץ האחרון, ובדחיסה רגילה אין
+; לאף קובץ דחוס (0.8.3 נדחתה כך). test-installer.ps1 בודק את זה.
+SetCompress off
 ManifestDPIAware true
 BrandingText "${APP_NAME} ${APP_VERSION}"
 

@@ -33,7 +33,7 @@ class HelperDiagnostics {
 
   /// גילוי ההתקנות סורק כל כונן ושואל את חלונות בר אילן, שעשוי להיות תקוע.
   /// אחרי החסם הסיכום יוצא בלעדיו (האיזולט ממשיך עד שיסיים, ונזרק).
-  static const Duration _installationsTimeout = Duration(seconds: 8);
+  static const Duration _installationsTimeout = Duration(seconds: 2);
 
   static Future<Map<String, Object?>> collect({
     required String serverVersion,
@@ -43,6 +43,7 @@ class HelperDiagnostics {
     required String? lastBuild,
     required String? runningBuild,
     File? skipFile,
+    @visibleForTesting Future<List<String>> Function()? readInstallations,
   }) async {
     // היומן קודם ובלי תלות בשאר: הוא מה שמסביר תקלה שעוד לא ראינו, וכשל
     // בחלק אחר אסור שיאבד אותו.
@@ -50,7 +51,9 @@ class HelperDiagnostics {
     // גילוי ההתקנות והמופעים חוסם (FFI והודעות לחלונות), ולכן באיזולט.
     final installations = await _part(
       'installations',
-      () => Isolate.run(_installations).timeout(_installationsTimeout),
+      () => (readInstallations?.call() ?? Isolate.run(_installations)).timeout(
+        _installationsTimeout,
+      ),
     );
     final catalogLines = await _part(
       'book list',

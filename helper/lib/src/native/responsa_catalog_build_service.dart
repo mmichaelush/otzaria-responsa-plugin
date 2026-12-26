@@ -27,6 +27,7 @@ import 'package:responsa_helper/src/native/responsa_instance.dart';
 import 'package:responsa_helper/src/native/responsa_launcher.dart';
 import 'package:responsa_helper/src/native/responsa_profile.dart';
 import 'package:responsa_helper/src/native/responsa_tree_reader.dart';
+import 'package:responsa_helper/src/native/responsa_build_checkpoint.dart';
 import 'package:responsa_helper/src/text/responsa_author_table.dart';
 
 /// שלב בבניית הקטלוג, לתצוגה למשתמש.
@@ -482,6 +483,8 @@ class ResponsaCatalogBuildService {
     );
     String? installPath;
     String? identity;
+    // מחוץ ל-`try`: אחרי קריסה מוסרים אותו להמשך.
+    var prior = request.prior;
 
     // המחשב לא נכנס למצב שינה מחוסר פעילות בזמן הקריאה: יציאה משינה משביתה
     // את בר אילן, וקריאה של דקות נזרקה. גם המסך: במחשבים עם Modern Standby
@@ -591,16 +594,36 @@ class ResponsaCatalogBuildService {
         );
       }
 
-      final prior = request.prior;
+      var fromSection = request.fromSection;
+      String? resumed;
+      // קריאה שלא הסתיימה (ביטול, סגירה, כיבוי) ממשיכה מהחלק האחרון שהושלם.
+      // אחרי קריסה בתוך אותה בנייה מה שנקרא כבר נמצא ב-`request`.
+      final checkpoint = ResponsaBuildCheckpoint(
+        File(path.join(path.dirname(request.targetPath), 'build-resume.jsonl')),
+      );
+      if (!request.authorsOnly && fromSection == 0) {
+        if (checkpoint.load(identity) case final saved?) {
+          prior = saved.nodes;
+          fromSection = saved.sections;
+          resumed =
+              'ממשיך את הקריאה הקודמת מחלק ${fromSection + 1}: '
+              '${prior.length} שורות כבר נקראו.';
+          logLine(
+            'ResponsaCatalogBuildService: resuming from section '
+            '${fromSection + 1} with ${prior.length} rows kept',
+          );
+        }
+      }
       send.send(
         ResponsaBuildProgress(
           stage: ResponsaBuildStage.scanning,
           scannedNodes: prior.length,
-          sectionsDone: request.fromSection,
+          sectionsDone: fromSection,
+          notice: resumed,
         ),
       );
       var scanned = prior.length;
-      var sections = (done: request.fromSection, total: 0);
+      var sections = (done: fromSection, total: 0);
       var waiting = false;
       void report() => send.send(
         ResponsaBuildProgress(
@@ -609,6 +632,7 @@ class ResponsaCatalogBuildService {
           sectionsDone: sections.done,
           sectionsTotal: sections.total,
           waiting: waiting,
+          notice: resumed,
         ),
       );
       final fresh = ResponsaTreeReader.walk(
@@ -619,7 +643,10 @@ class ResponsaCatalogBuildService {
         progressEvery: 2000,
         shouldStop: cancelled,
         patience: const Duration(minutes: 3),
-        fromSection: request.fromSection,
+        fromSection: fromSection,
+        onSectionRead: request.authorsOnly
+            ? null
+            : (section, nodes) => checkpoint.save(identity!, section, nodes),
         skip: skipList.forInstallation(installation.installPath, identity),
         onWaiting: (value) {
           waiting = value;
@@ -645,6 +672,8 @@ class ResponsaCatalogBuildService {
         return;
       }
       final nodes = prior.isEmpty ? fresh : [...prior, ...fresh];
+      // הקריאה הסתיימה: הקריאה הבאה היא מההתחלה.
+      if (!request.authorsOnly) checkpoint.clear();
 
       send.send(
         ResponsaBuildProgress(
@@ -717,7 +746,7 @@ class ResponsaCatalogBuildService {
             resume: ResponsaBuildResume(
               section: error.section,
               culprit: culprit,
-              nodes: [...request.prior, ...error.completed],
+              nodes: [...prior, ...error.completed],
               crashes: crashes,
             ),
           ),

@@ -90,6 +90,11 @@ foreach ($setup in $full, $lite) {
   $out = Join-Path $work ([IO.Path]::GetFileNameWithoutExtension($setup))
   $listing = & $sevenZip l $setup | Out-String
   Check ($listing -match 'Type = Nsis') "$(Split-Path -Leaf $setup): 7-Zip מזהה מתקין NSIS"
+  # החנות (extract.js) דוחה מתקין שלא לכל קובץ בו יש גודל ידוע מראש.
+  $entries = ((& $sevenZip l -slt $setup) -join "`n") -split '(?m)^----------$' | Select-Object -Last 1
+  $unsized = @($entries -split "`n`n" | Where-Object { $_ -match '(?m)^Path = ' -and $_ -notmatch '(?m)^Size = \d' -and $_ -notmatch '(?m)^Folder = \+' })
+  Check ($unsized.Count -eq 0) "$(Split-Path -Leaf $setup): לכל קובץ במתקין יש גודל ידוע, כמו שהחנות דורשת"
+  $unsized | ForEach-Object { Write-Host "  בלי גודל: $(($_ -split "`n" -match '^Path = ')[0])" }
   & $sevenZip x -y "-o$out" $setup | Out-Null
   $found = @(Get-ChildItem $out -Recurse -Filter '*.otzplugin')
   if ($setup -eq $full) {
